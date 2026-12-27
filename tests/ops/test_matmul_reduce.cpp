@@ -60,18 +60,48 @@ TEST(Matmul, ShapesAndValues) {
 TEST(Matmul, ErrorsAndDtype) {
   auto f32 = ytl::zeros({2, 2}, ytl::DType::F32);
   auto f64 = ytl::zeros({2, 2}, ytl::DType::F64);
-  EXPECT_THROW((void)ytl::ops::matmul(f32, f64), ytl::DTypeError);
+  try {
+    (void)ytl::ops::matmul(f32, f64);
+    FAIL() << "expected DTypeError";
+  } catch (const ytl::DTypeError &error) {
+    EXPECT_EQ(error.op(), "matmul");
+    EXPECT_FALSE(error.shape().empty());
+    EXPECT_FALSE(error.dtype().empty());
+    EXPECT_FALSE(error.device().empty());
+  }
   EXPECT_THROW((void)ytl::ops::matmul(ytl::zeros({2, 2}, ytl::DType::Bool),
                                       ytl::zeros({2, 2}, ytl::DType::Bool)),
                ytl::DTypeError);
   EXPECT_THROW((void)ytl::ops::matmul(ytl::zeros({}, ytl::DType::F32), f32),
                ytl::ShapeError);
-  EXPECT_THROW((void)ytl::ops::matmul(ytl::zeros({2, 3}, ytl::DType::F32),
-                                      ytl::zeros({4, 2}, ytl::DType::F32)),
-               ytl::ShapeError);
+  try {
+    (void)ytl::ops::matmul(ytl::zeros({2, 3}, ytl::DType::F32),
+                           ytl::zeros({4, 2}, ytl::DType::F32));
+    FAIL() << "expected ShapeError";
+  } catch (const ytl::ShapeError &error) {
+    EXPECT_EQ(error.op(), "matmul");
+    EXPECT_FALSE(error.shape().empty());
+    EXPECT_FALSE(error.dtype().empty());
+    EXPECT_FALSE(error.device().empty());
+  }
   EXPECT_THROW((void)ytl::ops::matmul(ytl::zeros({2, 2, 3}, ytl::DType::F32),
                                       ytl::zeros({3, 2, 2}, ytl::DType::F32)),
                ytl::ShapeError);
+
+  // Integer matmul wraps at the target dtype width (two's complement).
+  auto i32_max = ytl::full({1, 1},
+                           std::numeric_limits<std::int32_t>::max(),
+                           ytl::DType::I32);
+  auto i32_two = ytl::full({1, 1}, std::int32_t{2}, ytl::DType::I32);
+  auto overflow_product = ytl::ops::matmul(i32_max, i32_two);
+  EXPECT_EQ(overflow_product.item<std::int32_t>(), -2);
+  auto i64_lhs = ytl::full(
+      {1, 1},
+      static_cast<std::int64_t>(std::numeric_limits<std::int64_t>::max()),
+      ytl::DType::I64);
+  auto i64_rhs = ytl::full({1, 1}, std::int64_t{2}, ytl::DType::I64);
+  auto overflow_i64 = ytl::ops::matmul(i64_lhs, i64_rhs);
+  EXPECT_EQ(overflow_i64.item<std::int64_t>(), -2);
 }
 
 TEST(Reduce, DtypesAndShapes) {
@@ -152,4 +182,44 @@ TEST(Reduce, ReducedDimsAndEmptyErrors) {
                ytl::IndexError);
   EXPECT_THROW((void)ytl::ops::min(scalar, ytl::Shape{-1, 0}),
                ytl::IndexError);
+
+  // BUG-006: (0,0) reducing a zero-size axis must raise even when empty out.
+  auto zero_zero = ytl::zeros({0, 0}, ytl::DType::F32);
+  for (const std::int64_t dim : {std::int64_t{0}, std::int64_t{1}}) {
+    for (const bool keepdim : {false, true}) {
+      EXPECT_THROW((void)ytl::ops::max(zero_zero, dim, keepdim),
+                   ytl::IndexError);
+      EXPECT_THROW((void)ytl::ops::min(zero_zero, dim, keepdim),
+                   ytl::IndexError);
+      EXPECT_THROW((void)ytl::ops::argmax(zero_zero, dim, keepdim),
+                   ytl::IndexError);
+    }
+  }
+  auto two_zero = ytl::zeros({2, 0}, ytl::DType::F32);
+  EXPECT_EQ(ytl::ops::max(two_zero, 0).shape(), (ytl::Shape{0}));
+  EXPECT_EQ(ytl::ops::min(two_zero, 0).shape(), (ytl::Shape{0}));
+  EXPECT_EQ(ytl::ops::argmax(two_zero, 0).shape(), (ytl::Shape{0}));
+  try {
+    (void)ytl::ops::max(two_zero, 1);
+    FAIL() << "expected IndexError";
+  } catch (const ytl::IndexError &error) {
+    EXPECT_EQ(error.op(), "max");
+    EXPECT_FALSE(error.shape().empty());
+    EXPECT_FALSE(error.dtype().empty());
+    EXPECT_FALSE(error.device().empty());
+  }
+  try {
+    (void)ytl::ops::argmax(two_zero, 1);
+    FAIL() << "expected IndexError";
+  } catch (const ytl::IndexError &error) {
+    EXPECT_EQ(error.op(), "argmax");
+    EXPECT_FALSE(error.shape().empty());
+    EXPECT_FALSE(error.dtype().empty());
+    EXPECT_FALSE(error.device().empty());
+  }
+
+  // Sum integer overflow wraps at the I64 width.
+  auto i64_max = ytl::full({2}, std::numeric_limits<std::int64_t>::max(),
+                           ytl::DType::I64);
+  EXPECT_EQ(ytl::ops::sum(i64_max).item<std::int64_t>(), -2);
 }

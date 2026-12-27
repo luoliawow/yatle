@@ -113,24 +113,39 @@ class Fixtures:
         )
         self.cases.append(fields)
 
-    def pow_tensor_case(self, name, base, exponent):
-        result = torch.pow(base, exponent)
-        self.cases.append(
+    def pow_tensor_case(
+        self, name, base, exponent, base_via="", exponent_via=""
+    ):
+        base_view = apply_via(base, base_via)
+        exponent_view = apply_via(exponent, exponent_via)
+        result = torch.pow(base_view, exponent_view)
+        fields = {
+            "name": name,
+            "op": "pow",
+            "pow_kind": "tensor",
+            "lhs_dtype": DTYPE_NAMES[base.dtype],
+            "lhs_shape": shape_token(base.shape),
+            "lhs_values": values_token(base),
+        }
+        if base_via:
+            fields["lhs_via"] = base_via
+        fields.update(
             {
-                "name": name,
-                "op": "pow",
-                "pow_kind": "tensor",
-                "lhs_dtype": DTYPE_NAMES[base.dtype],
-                "lhs_shape": shape_token(base.shape),
-                "lhs_values": values_token(base),
                 "rhs_dtype": DTYPE_NAMES[exponent.dtype],
                 "rhs_shape": shape_token(exponent.shape),
                 "rhs_values": values_token(exponent),
+            }
+        )
+        if exponent_via:
+            fields["rhs_via"] = exponent_via
+        fields.update(
+            {
                 "result_dtype": DTYPE_NAMES[result.dtype],
                 "result_shape": shape_token(result.shape),
                 "result_values": values_token(result),
             }
         )
+        self.cases.append(fields)
 
     def pow_scalar_case(self, name, base, scalar, scalar_kind):
         result = torch.pow(base, scalar)
@@ -200,28 +215,27 @@ def main() -> int:
                 f"op_{op_name}_{dtype_name}_basic", op_name, op, tensor
             )
 
-        # Non-contiguous, 0-D and empty inputs (F32/F64).
-        if op_name not in bool_disallowed:
-            base = torch.tensor(
-                [[1.5, -2.0, 0.25], [3.0, -0.5, 4.0]], dtype=torch.float32
-            )
-            fixtures.unary_case(
-                f"op_{op_name}_F32_transpose",
-                op_name,
-                op,
-                base,
-                via="transpose:0:1",
-            )
-            base64 = torch.tensor(
-                [[1.5, -2.0, 0.25], [3.0, -0.5, 4.0]], dtype=torch.float64
-            )
-            fixtures.unary_case(
-                f"op_{op_name}_F64_slice",
-                op_name,
-                op,
-                base64,
-                via="slice:1:0:3:2",
-            )
+        # Non-contiguous, 0-D and empty inputs (F32/F64) for every unary op.
+        base = torch.tensor(
+            [[1.5, -2.0, 0.25], [3.0, -0.5, 4.0]], dtype=torch.float32
+        )
+        fixtures.unary_case(
+            f"op_{op_name}_F32_transpose",
+            op_name,
+            op,
+            base,
+            via="transpose:0:1",
+        )
+        base64 = torch.tensor(
+            [[1.5, -2.0, 0.25], [3.0, -0.5, 4.0]], dtype=torch.float64
+        )
+        fixtures.unary_case(
+            f"op_{op_name}_F64_slice",
+            op_name,
+            op,
+            base64,
+            via="slice:1:0:3:2",
+        )
         scalar = torch.tensor([2.0], dtype=torch.float32).reshape(())
         fixtures.unary_case(f"op_{op_name}_F32_zero_dim", op_name, op, scalar)
         empty = torch.zeros((0, 3), dtype=torch.float64)
@@ -279,6 +293,17 @@ def main() -> int:
     ).transpose(0, 1)
     exponent_f = torch.tensor([[-1.0, 0.5, 2.0]], dtype=torch.float32)
     fixtures.pow_tensor_case("op_pow_F32_broadcast", base_f, exponent_f)
+    base_nc = torch.tensor([[1.5, 2.0], [0.5, 4.0], [3.0, 0.25]],
+                           dtype=torch.float32)
+    exponent_nc = torch.tensor([[2.0, 1.5], [0.5, 2.0], [-1.0, 0.5]],
+                               dtype=torch.float32)
+    fixtures.pow_tensor_case(
+        "op_pow_F32_noncontig_transpose",
+        base_nc,
+        exponent_nc,
+        base_via="transpose:0:1",
+        exponent_via="transpose:0:1",
+    )
     fixtures.pow_tensor_case(
         "op_pow_F64_empty",
         torch.zeros((0, 2), dtype=torch.float64),

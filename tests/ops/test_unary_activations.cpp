@@ -31,8 +31,24 @@ TEST(Unary, NegAbsBoundsAndBoolErrors) {
   EXPECT_EQ(ytl::test::flat_values<double>(ytl::ops::abs(f)),
             (std::vector<double>{2.5, 0.0, 3.5}));
   auto bool_t = ytl::from_vector(std::vector<bool>{true, false}, {2});
-  EXPECT_THROW((void)ytl::ops::neg(bool_t), ytl::DTypeError);
+  try {
+    (void)ytl::ops::neg(bool_t);
+    FAIL() << "expected DTypeError";
+  } catch (const ytl::DTypeError &error) {
+    EXPECT_EQ(error.op(), "neg");
+    EXPECT_FALSE(error.shape().empty());
+    EXPECT_FALSE(error.dtype().empty());
+    EXPECT_FALSE(error.device().empty());
+  }
   EXPECT_THROW((void)ytl::ops::abs(bool_t), ytl::DTypeError);
+
+  // Integer negation/abs wrap deterministically (no UB) at I64 minimum.
+  auto i64_min = ytl::from_vector(
+      std::vector<std::int64_t>{std::numeric_limits<std::int64_t>::min()}, {1});
+  EXPECT_EQ(ytl::ops::neg(i64_min).item<std::int64_t>(),
+            std::numeric_limits<std::int64_t>::min());
+  EXPECT_EQ(ytl::ops::abs(i64_min).item<std::int64_t>(),
+            std::numeric_limits<std::int64_t>::min());
 }
 
 TEST(Unary, TranscendentalDtypeAndSpecialValues) {
@@ -80,6 +96,29 @@ TEST(Unary, PowTensorAndScalarRules) {
   auto scalar_float = ytl::ops::pow(base, 2.0);
   EXPECT_EQ(scalar_float.dtype(), ytl::DType::F32);
   EXPECT_THROW((void)ytl::ops::pow(base, -1), ytl::Error);
+  auto i32_pair = ytl::from_vector(std::vector<std::int32_t>{2, 3}, {2});
+  auto i32_boundary = ytl::ops::pow(i32_pair, std::int64_t{2147483647});
+  EXPECT_EQ(i32_boundary.dtype(), ytl::DType::I32);
+  EXPECT_EQ(ytl::test::flat_values<std::int32_t>(i32_boundary),
+            (std::vector<std::int32_t>{0, -1431655765}));
+  try {
+    (void)ytl::ops::pow(i32_pair, std::int64_t{1} << 40);
+    FAIL() << "expected overflow Error";
+  } catch (const ytl::Error &error) {
+    EXPECT_EQ(error.op(), "pow");
+    EXPECT_FALSE(error.shape().empty());
+    EXPECT_FALSE(error.dtype().empty());
+    EXPECT_FALSE(error.device().empty());
+  }
+  EXPECT_THROW((void)ytl::ops::pow(i32_pair, std::int64_t{1} << 31),
+               ytl::Error);
+  EXPECT_THROW((void)ytl::ops::pow(i32_pair,
+                                   std::numeric_limits<std::int32_t>::min()),
+               ytl::Error);
+  auto i64_pair = ytl::from_vector(std::vector<std::int64_t>{2, 3}, {2});
+  EXPECT_EQ(ytl::ops::pow(i64_pair, std::int64_t{1} << 40)
+                .dtype(),
+            ytl::DType::I64);
 
   auto bool_t = ytl::from_vector(std::vector<bool>{true, false}, {2});
   auto bool_pow = ytl::ops::pow(bool_t, true);
@@ -99,7 +138,15 @@ TEST(Unary, ActivationSemanticsAndStability) {
   EXPECT_EQ(ytl::test::flat_values<std::int32_t>(relu_i32),
             (std::vector<std::int32_t>{0, 0, 3}));
   auto bool_t = ytl::from_vector(std::vector<bool>{true}, {1});
-  EXPECT_THROW((void)ytl::ops::relu(bool_t), ytl::DTypeError);
+  try {
+    (void)ytl::ops::relu(bool_t);
+    FAIL() << "expected DTypeError";
+  } catch (const ytl::DTypeError &error) {
+    EXPECT_EQ(error.op(), "relu");
+    EXPECT_FALSE(error.shape().empty());
+    EXPECT_FALSE(error.dtype().empty());
+    EXPECT_FALSE(error.device().empty());
+  }
 
   const float nan = std::numeric_limits<float>::quiet_NaN();
   auto special = ytl::from_vector(

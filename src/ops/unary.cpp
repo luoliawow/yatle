@@ -3,6 +3,7 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <type_traits>
 #include <utility>
@@ -236,6 +237,28 @@ Tensor pow_scalar(const Tensor &base_tensor, const Scalar &exponent) {
                 internal::shape_text(base.sizes),
                 internal::dtype_text(base.dtype),
                 internal::device_text(base.device));
+  }
+  if (out_dtype == DType::I32) {
+    const bool out_of_range = std::visit(
+        [](const auto &item) {
+          using T = std::decay_t<decltype(item)>;
+          if constexpr (std::is_same_v<T, bool>) {
+            return false;
+          } else if constexpr (std::is_integral_v<T>) {
+            return item < static_cast<T>(std::numeric_limits<std::int32_t>::min()) ||
+                   item > static_cast<T>(std::numeric_limits<std::int32_t>::max());
+          } else {
+            return false;
+          }
+        },
+        exponent);
+    if (out_of_range) {
+      throw Error("pow",
+                  "value cannot be converted to type int without overflow",
+                  internal::shape_text(base.sizes),
+                  internal::dtype_text(base.dtype),
+                  internal::device_text(base.device));
+    }
   }
   auto out =
       internal::make_owned_impl(base.sizes, out_dtype, base.device, "pow");

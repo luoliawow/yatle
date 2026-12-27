@@ -4,6 +4,7 @@
 #include <fstream>
 #include <limits>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -324,32 +325,43 @@ void compare_tensor(const ytl::Tensor &actual, const ytl::DType expected_dtype,
 
 TEST(MatmulReduceOracle, FixtureCoverageAndProvenance) {
   const std::vector<Case> cases = load_cases();
-  ASSERT_GE(cases.size(), 150U);
+  ASSERT_GE(cases.size(), 180U);
   std::size_t matmul_cases = 0;
   std::size_t reduce_cases = 0;
   std::size_t zero_dim = 0;
   std::size_t empty_shapes = 0;
-  std::size_t via_cases = 0;
+  std::size_t matmul_via = 0;
+  std::size_t reduce_via = 0;
   std::size_t keepdim_cases = 0;
   std::size_t multi_dim = 0;
   std::size_t nan_cases = 0;
+  std::map<std::string, std::size_t> op_counts;
+  std::map<std::string, std::set<std::string>> matmul_dtypes;
+  std::map<std::string, std::set<std::string>> reduce_dtypes;
+  std::map<std::string, std::size_t> reduce_keepdim;
+  std::map<std::string, std::size_t> reduce_multi;
   for (const Case &test_case : cases) {
     const std::string &op = test_case.at("op");
+    ++op_counts[op];
     if (op == "matmul") {
       ++matmul_cases;
+      matmul_dtypes["matmul"].insert(test_case.at("lhs_dtype"));
       if (test_case.has("lhs_via") || test_case.has("rhs_via")) {
-        ++via_cases;
+        ++matmul_via;
       }
     } else {
       ++reduce_cases;
+      reduce_dtypes[op].insert(test_case.at("input_dtype"));
       if (test_case.has("input_via")) {
-        ++via_cases;
+        ++reduce_via;
       }
       if (test_case.at("keepdim") == "1") {
         ++keepdim_cases;
+        ++reduce_keepdim[op];
       }
       if (test_case.at("reduce_mode") == "dims") {
         ++multi_dim;
+        ++reduce_multi[op];
       }
     }
     if (test_case.at("result_shape").empty()) {
@@ -374,10 +386,50 @@ TEST(MatmulReduceOracle, FixtureCoverageAndProvenance) {
   EXPECT_GT(reduce_cases, 0U);
   EXPECT_GT(zero_dim, 0U);
   EXPECT_GT(empty_shapes, 0U);
-  EXPECT_GT(via_cases, 0U);
+  EXPECT_GT(matmul_via, 0U);
+  EXPECT_GT(reduce_via, 0U);
   EXPECT_GT(keepdim_cases, 0U);
   EXPECT_GT(multi_dim, 0U);
   EXPECT_GT(nan_cases, 0U);
+  for (const std::string dtype : {"F32", "F64", "I32", "I64"}) {
+    EXPECT_TRUE(matmul_dtypes["matmul"].contains(dtype)) << dtype;
+  }
+  bool saw_1d1d = false;
+  bool saw_batched = false;
+  bool saw_empty_inner = false;
+  bool saw_mixed = false;
+  for (const Case &test_case : cases) {
+    if (test_case.at("op") != "matmul") {
+      continue;
+    }
+    const std::string &name = test_case.at("name");
+    saw_1d1d = saw_1d1d || name.find("_1d_1d") != std::string::npos;
+    saw_batched = saw_batched ||
+                  name.find("batched_broadcast") != std::string::npos;
+    saw_empty_inner =
+        saw_empty_inner || name.find("empty_inner") != std::string::npos;
+    saw_mixed = saw_mixed || name.find("_nd_1d") != std::string::npos ||
+                name.find("_1d_nd") != std::string::npos;
+  }
+  EXPECT_TRUE(saw_1d1d);
+  EXPECT_TRUE(saw_batched);
+  EXPECT_TRUE(saw_empty_inner);
+  EXPECT_TRUE(saw_mixed);
+  for (const std::string op : {"sum", "mean", "max", "min", "argmax"}) {
+    EXPECT_GT(op_counts[op], 0U) << op;
+    EXPECT_TRUE(reduce_dtypes[op].contains("F32")) << op;
+    EXPECT_TRUE(reduce_dtypes[op].contains("F64")) << op;
+  }
+  EXPECT_TRUE(reduce_dtypes["sum"].contains("I32"));
+  EXPECT_TRUE(reduce_dtypes["sum"].contains("Bool"));
+  EXPECT_FALSE(reduce_dtypes["mean"].contains("I32"));
+  EXPECT_TRUE(reduce_dtypes["max"].contains("Bool"));
+  EXPECT_TRUE(reduce_dtypes["min"].contains("Bool"));
+  EXPECT_FALSE(reduce_dtypes["argmax"].contains("Bool"));
+  for (const std::string op : {"sum", "mean", "max", "min"}) {
+    EXPECT_GT(reduce_keepdim[op], 0U) << op;
+    EXPECT_GT(reduce_multi[op], 0U) << op;
+  }
 }
 
 TEST(MatmulReduceOracle, RunsAllTorchCases) {

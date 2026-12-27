@@ -233,19 +233,25 @@ Tensor compute_max_min(const internal::TensorImpl &impl, ReduceKind kind,
   const bool want_max = kind == ReduceKind::Max;
   auto out =
       internal::make_owned_impl(out_sizes, impl.dtype, impl.device, name);
-  if (out->numel == 0) {
-    return internal::TensorAccess::make(std::move(out));
-  }
-  if (impl.numel == 0) {
-    if (all_dims) {
-      internal::raise_shape(name,
-                            "cannot reduce an empty tensor without a "
-                            "reduced dimension",
-                            impl.sizes, impl.dtype, impl.device);
+  bool has_zero_reduced_axis = false;
+  for (std::size_t dim = 0; dim < impl.sizes.size(); ++dim) {
+    if (reduced[dim] && impl.sizes[dim] == 0) {
+      has_zero_reduced_axis = true;
     }
+  }
+  if (impl.numel == 0 && all_dims) {
+    internal::raise_shape(name,
+                          "cannot reduce an empty tensor without a "
+                          "reduced dimension",
+                          impl.sizes, impl.dtype, impl.device);
+  }
+  if (has_zero_reduced_axis) {
     internal::raise_index(name,
                           "reduced dimension has zero size", impl.sizes,
                           impl.dtype, impl.device);
+  }
+  if (out->numel == 0) {
+    return internal::TensorAccess::make(std::move(out));
   }
   const auto mapping =
       input_to_output_strides(impl.sizes, reduced, out->strides);
@@ -274,20 +280,26 @@ Tensor compute_argmax(const internal::TensorImpl &impl, const Shape &out_sizes,
                       std::int64_t single_dim) {
   auto out = internal::make_owned_impl(out_sizes, DType::I64, impl.device,
                                        "argmax");
-  if (out->numel == 0) {
-    return internal::TensorAccess::make(std::move(out));
-  }
-  if (impl.numel == 0) {
-    if (all_dims) {
-      internal::raise_shape(
-          "argmax",
-          "argmax(): Expected reduction dim to be specified for empty input",
-          impl.sizes, impl.dtype, impl.device);
+  bool has_zero_reduced_axis = false;
+  for (std::size_t dim = 0; dim < impl.sizes.size(); ++dim) {
+    if (reduced[dim] && impl.sizes[dim] == 0) {
+      has_zero_reduced_axis = true;
     }
+  }
+  if (impl.numel == 0 && all_dims) {
+    internal::raise_shape(
+        "argmax",
+        "argmax(): Expected reduction dim to be specified for empty input",
+        impl.sizes, impl.dtype, impl.device);
+  }
+  if (has_zero_reduced_axis) {
     internal::raise_index("argmax",
                           "argmax(): Expected reduction dim to have non-zero "
                           "size",
                           impl.sizes, impl.dtype, impl.device);
+  }
+  if (out->numel == 0) {
+    return internal::TensorAccess::make(std::move(out));
   }
   const auto mapping =
       input_to_output_strides(impl.sizes, reduced, out->strides);

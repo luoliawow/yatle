@@ -4,6 +4,7 @@
 #include <fstream>
 #include <limits>
 #include <map>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -320,7 +321,11 @@ ytl::Tensor run_case(const Case &test_case) {
   }
   if (op == "pow") {
     if (test_case.at("pow_kind") == "tensor") {
-      return ytl::ops::pow(lhs, build_tensor(test_case, "rhs_"));
+      ytl::Tensor rhs = build_tensor(test_case, "rhs_");
+      if (test_case.has("rhs_via")) {
+        rhs = apply_via(std::move(rhs), test_case.at("rhs_via"));
+      }
+      return ytl::ops::pow(lhs, rhs);
     }
     return ytl::ops::pow(lhs, parse_scalar(test_case));
   }
@@ -329,32 +334,67 @@ ytl::Tensor run_case(const Case &test_case) {
 
 TEST(UnaryOracle, FixtureCoverageAndProvenance) {
   const std::vector<Case> cases = load_cases();
-  ASSERT_GE(cases.size(), 120U);
+  ASSERT_GE(cases.size(), 140U);
   std::size_t zero_dim = 0;
   std::size_t via_cases = 0;
   std::size_t nan_or_inf = 0;
   std::size_t scalar_pow = 0;
+  std::size_t tensor_pow = 0;
+  std::map<std::string, std::size_t> op_counts;
+  std::map<std::string, std::size_t> op_via_counts;
+  std::map<std::string, std::size_t> op_special_counts;
+  std::map<std::string, std::set<std::string>> op_dtypes;
   for (const Case &test_case : cases) {
+    const std::string &op = test_case.at("op");
+    const std::string &dtype = test_case.at("lhs_dtype");
+    ++op_counts[op];
+    op_dtypes[op].insert(dtype);
     if (test_case.at("result_shape").empty()) {
       ++zero_dim;
     }
-    if (test_case.has("lhs_via")) {
+    if (test_case.has("lhs_via") || test_case.has("rhs_via")) {
       ++via_cases;
+      ++op_via_counts[op];
     }
     const std::string &result = test_case.at("result_values");
     if (result.find("nan") != std::string::npos ||
         result.find("inf") != std::string::npos) {
       ++nan_or_inf;
+      ++op_special_counts[op];
     }
-    if (test_case.at("op") == "pow" && test_case.has("pow_kind") &&
-        test_case.at("pow_kind") == "scalar") {
-      ++scalar_pow;
+    if (op == "pow" && test_case.has("pow_kind")) {
+      if (test_case.at("pow_kind") == "scalar") {
+        ++scalar_pow;
+      } else if (test_case.at("pow_kind") == "tensor") {
+        ++tensor_pow;
+      }
     }
   }
   EXPECT_GT(zero_dim, 0U);
   EXPECT_GT(via_cases, 0U);
   EXPECT_GT(nan_or_inf, 0U);
   EXPECT_GT(scalar_pow, 0U);
+  EXPECT_GT(tensor_pow, 0U);
+  const std::vector<std::string> all_ops = {"neg",  "abs",   "exp",  "log",
+                                            "sqrt", "pow",   "relu", "sigmoid",
+                                            "tanh"};
+  for (const std::string &op : all_ops) {
+    EXPECT_GT(op_counts[op], 0U) << op;
+    EXPECT_GE(op_via_counts[op], 1U) << op;
+    for (const std::string dtype : {"F32", "F64", "I32", "I64"}) {
+      EXPECT_TRUE(op_dtypes[op].contains(dtype)) << op << " " << dtype;
+    }
+  }
+  for (const std::string op : {"exp", "log", "sqrt", "relu", "sigmoid",
+                               "tanh"}) {
+    EXPECT_GT(op_special_counts[op], 0U) << op;
+  }
+  for (const std::string op : {"exp", "log", "sqrt", "sigmoid", "tanh"}) {
+    EXPECT_TRUE(op_dtypes[op].contains("Bool")) << op;
+  }
+  for (const std::string op : {"neg", "abs", "relu"}) {
+    EXPECT_FALSE(op_dtypes[op].contains("Bool")) << op;
+  }
 }
 
 TEST(UnaryOracle, RunsAllTorchCases) {
