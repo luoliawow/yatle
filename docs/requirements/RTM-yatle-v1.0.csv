@@ -20,9 +20,9 @@ SR,SR-TEN-01,系统应支持 F32、F64、I64、I32、Bool 五种 dtype 的张量
 SR,SR-TEN-02,系统应支持 0 维张量与任意 stride 视图（view/reshape、transpose/permute、squeeze/unsqueeze、expand、narrow/slice、contiguous/clone），视图别名与存储偏移语义应与 PyTorch 一致，生命周期与内存对齐安全。,IR-02,功能/可靠性,高,I1,视图类 oracle 通过（数值、别名、非连续、0 维）；非法 reshape/越界切片报错；ASan 无告警,v1.0,完成,SE（Dev 评审）
 SR,SR-TEN-03,系统应提供 zeros、ones、full、empty、arange、rand、randn、from_blob、from_vector 等创建接口以及 item、copy_、clone 等转换/拷贝接口，数值与 dtype 转换语义对齐 PyTorch。,IR-02,功能,高,I1,工厂与转换 oracle 通过；item 规则与错误场景测试通过,v1.0,完成,SE（Dev 评审）
 SR,SR-TEN-04,系统应支持 select、基本切片以及 index_select/gather，用于标签选择与嵌入查找；非法索引应报错而非越界访问。,IR-02、IR-03,功能,高,I1–I2,合法索引/切片 oracle 通过；越界与错误 dtype 索引测试通过,v1.0,分析,SE（Dev 评审）
-SR,SR-OP-01,系统应支持逐元素一元与二元运算（+、-、*、/、neg、pow、exp、log、sqrt、abs 等）及标量重载，并完整实现 PyTorch 广播规则，支持非连续与 0 维输入。,IR-02,功能,高,I1,前向 oracle 通过（随机 shape 含广播、非连续、0 维）；错误用例通过,v1.0,分析,SE（Dev 评审）
-SR,SR-OP-02,系统应实现与 PyTorch 语义一致的 matmul（1D、2D、批量广播），并在迭代 I4 优化后保持结果正确与确定性。,IR-02、IR-04,功能/性能,高,I1、I2、I4,各形态 oracle 通过；I4 优化后回归通过且相对基线 ≥5×,v1.0,分析,SE（Dev 评审）
-SR,SR-OP-03,系统应支持 sum、mean、max、min（dim、keepdim、负维度）与 argmax，边界与空维度行为定义明确并匹配 PyTorch。,IR-02,功能,高,I1,归约 oracle 通过（含边界 shape 与 keepdim）；max/min 并列语义有测试,v1.0,分析,SE（Dev 评审）
+SR,SR-OP-01,系统应支持逐元素一元与二元运算（+、-、*、/、neg、pow、exp、log、sqrt、abs 等）及标量重载，并完整实现 PyTorch 广播规则，支持非连续与 0 维输入。,IR-02,功能,高,I1,前向 oracle 通过（随机 shape 含广播、非连续、0 维）；错误用例通过,v1.0,完成,SE（Dev 评审）
+SR,SR-OP-02,系统应实现与 PyTorch 语义一致的 matmul（1D、2D、批量广播），并在迭代 I4 优化后保持结果正确与确定性。,IR-02、IR-04,功能/性能,高,I1、I2、I4,各形态 oracle 通过；I4 优化后回归通过且相对基线 ≥5×,v1.0,完成,SE（Dev 评审）
+SR,SR-OP-03,系统应支持 sum、mean、max、min（dim、keepdim、负维度）与 argmax，边界与空维度行为定义明确并匹配 PyTorch。,IR-02,功能,高,I1,归约 oracle 通过（含边界 shape 与 keepdim）；max/min 并列语义有测试,v1.0,完成,SE（Dev 评审）
 SR,SR-OP-04,系统应支持 cat、stack、split、chunk 等张量拼接与拆分操作，语义与 PyTorch 一致。,IR-03,功能,高,I2,前向 oracle 通过（不同 dim、非连续输入、不等分 split 规则）,v1.0,分析,SE（Dev 评审）
 SR,SR-OP-05,系统应支持 relu、sigmoid、tanh、GELU（精确 erf 版本，匹配 PyTorch 默认）及数值稳定的 softmax/log_softmax，极大或极小 logits 不溢出为 NaN/Inf。,IR-02、IR-03,功能/可靠性,高,I1–I3,前向 oracle 通过；极端输入稳定性测试通过；GELU 默认版本与 PyTorch 误差在容差内,v1.0,分析,SE（Dev 评审）
 SR,SR-OP-06,系统应支持 gt、lt、eq 比较以及 where、masked_fill，布尔掩码可用于因果注意力与精度统计。,IR-03,功能,高,I3,前向 oracle 通过；掩码广播场景测试通过,v1.0,分析,SE（Dev 评审）
@@ -63,11 +63,11 @@ AR,AR-TEN-05,应实现 to(DType/Device)、item()/item<T>()、copy_、fill_、clo
 AR,AR-TEN-06,应实现 Tensor repr：显示 shape、dtype、device 与数值摘要（小张量完整打印、大张量摘要、0 维正确显示），并用于报错与调试。,SR-TEN-03、SR-SYS-03,分配需求,高,I1,打印格式单测通过；大/小/0 维张量输出正确；repr 不含未初始化内存读取（ASan 验证）,v1.0,完成,Dev（SE 验收）
 AR,AR-TEN-07,应实现 select、index_select、gather 的语义与越界检查（基本切片由 AR-TEN-04 的视图能力提供）。,SR-TEN-04,分配需求,高,I2,合法用例 oracle 通过（含负索引与多维）；越界、错误 dtype、错误 shape 抛出 IndexError/DTypeError；ASan 无越界,v1.0,分析,Dev（SE 验收）
 AR,AR-OP-01,应实现 add、sub、mul、div（含标量重载）、广播 shape/stride 推导与逐元素 kernel，支持 0 维、非连续输入与空张量。,SR-OP-01,分配需求,高,I1,广播随机 shape oracle 通过（含不可广播报错）；非连续输入处理正确；shape 不兼容抛 ShapeError,v1.0,完成,Dev（SE 验收）
-AR,AR-OP-02,应实现 neg、pow、exp、log、sqrt、abs 等一元数学运算的前向 kernel（反向见 AG 分配）。,SR-OP-01,分配需求,高,I1,前向 oracle 通过（0 维、非连续、边界值）；log/sqrt 负输入行为与 PyTorch 约定一致或有文档记录,v1.0,分析,Dev（SE 验收）
-AR,AR-OP-03,应实现 relu、sigmoid、tanh、GELU（精确 erf，匹配 PyTorch 默认）的前向。,SR-OP-05,分配需求,高,I1、I3,前向 oracle 通过；GELU 默认版本与 PyTorch 误差在容差内；I1 交付 relu/sigmoid/tanh，I3 交付 GELU,v1.0,分析,Dev（SE 验收）
+AR,AR-OP-02,应实现 neg、pow、exp、log、sqrt、abs 等一元数学运算的前向 kernel（反向见 AG 分配）。,SR-OP-01,分配需求,高,I1,前向 oracle 通过（0 维、非连续、边界值）；log/sqrt 负输入行为与 PyTorch 约定一致或有文档记录,v1.0,完成,Dev（SE 验收）
+AR,AR-OP-03,应实现 relu、sigmoid、tanh、GELU（精确 erf，匹配 PyTorch 默认）的前向。,SR-OP-05,分配需求,高,I1、I3,前向 oracle 通过；GELU 默认版本与 PyTorch 误差在容差内；I1 交付 relu/sigmoid/tanh，I3 交付 GELU,v1.0,开发,Dev（SE 验收）
 AR,AR-OP-04,应实现数值稳定的 softmax/log_softmax（按 dim、减最大值），支持任意维度与浮点类型。,SR-OP-05,分配需求,高,I2,前向 oracle 通过；极端 logits 输入无 NaN/Inf 溢出；keepdim 与负维度行为正确,v1.0,分析,Dev（SE 验收）
-AR,AR-OP-05,应实现 matmul 前向：1D×1D、2D、批量广播与混合维度语义对齐 PyTorch，初版允许朴素三重循环。,SR-OP-02,分配需求,高,I1,多形态 oracle 通过（batched broadcast、非连续输入、奇数尺寸）；形状不匹配抛 ShapeError；初始基线耗时入库,v1.0,分析,Dev（SE 验收）
-AR,AR-OP-06,应实现 sum、mean、max、min（dim、keepdim、负维度、全维归约）与 argmax 前向。,SR-OP-03,分配需求,高,I1,归约 oracle 通过（含空维度、keepdim、多 dim）；max/min 并列约定有测试；输出 dtype 规则与 PyTorch 一致,v1.0,分析,Dev（SE 验收）
+AR,AR-OP-05,应实现 matmul 前向：1D×1D、2D、批量广播与混合维度语义对齐 PyTorch，初版允许朴素三重循环。,SR-OP-02,分配需求,高,I1,多形态 oracle 通过（batched broadcast、非连续输入、奇数尺寸）；形状不匹配抛 ShapeError；初始基线耗时入库,v1.0,完成,Dev（SE 验收）
+AR,AR-OP-06,应实现 sum、mean、max、min（dim、keepdim、负维度、全维归约）与 argmax 前向。,SR-OP-03,分配需求,高,I1,归约 oracle 通过（含空维度、keepdim、多 dim）；max/min 并列约定有测试；输出 dtype 规则与 PyTorch 一致,v1.0,完成,Dev（SE 验收）
 AR,AR-OP-07,应实现 cat、stack、split、chunk 前向，处理不同 dim 与非连续输入。,SR-OP-04,分配需求,高,I2,前向 oracle 通过；split/chunk 不等分规则与 PyTorch 一致；非法 dim 或尺寸报错,v1.0,分析,Dev（SE 验收）
 AR,AR-OP-08,应实现 gt、lt、eq、where、masked_fill 前向与广播语义。,SR-OP-06,分配需求,高,I3,前向 oracle 通过（Bool mask 广播、标量/张量填充值）；输出 dtype 符合 PyTorch,v1.0,分析,Dev（SE 验收）
 AR,AR-OP-09,应实现 Conv2d 前向（NCHW×OIHW，stride/padding/bias，dilation=1，groups=1），允许 im2col+GEMM，需处理非连续输入。,SR-OP-07,分配需求,高,I5,前向 oracle 通过（不同 kernel/stride/padding、边界输出尺寸、有无 bias）；非法参数报错,v1.0,分析,Dev（SE 验收）
@@ -108,7 +108,7 @@ AR,AR-IO-02,应实现 safetensors 写入：张量连续化、小端字节序、�
 AR,AR-IO-03,应实现夹具生成流水线：Python 脚本按固定种子生成输入、期望输出与期望梯度，共享用例命名与容差配置；夹具入库，CI 无需 torch。,SR-IO-02、SR-SYS-04,分配需求,高,I1 起持续,一键重生成脚本可用；至少 AR-OP-01、matmul、softmax 首批夹具被 C++ 测试消费并通过；夹具命名与容差文档完整,v1.0,分析,Dev（SE 验收）
 AR,AR-IO-04,应实现 state_dict 的键名映射与严格加载：缺失键、多余键、形状不匹配报错，支持与 PyTorch 的 `module.state_dict()` 双向互通。,SR-IO-01、SR-NN-01,分配需求,高,I3,C++ 模型 state_dict 写入 safetensors 后 PyTorch 可 load_state_dict；PyTorch 保存权重可由 C++ 加载并前向一致；键缺失/多余/形状错误测试通过,v1.0,分析,Dev（SE 验收）
 AR,AR-ORACLE-01,应实现层与模型级固定权重对拍：Linear、LayerNorm、Conv2d、MultiheadAttention/TransformerBlock、tiny GPT 全模型（加载 PyTorch 权重），比较 logits 与梯度。,SR-IO-02、SR-AG-02、SR-NN-02、SR-EX-03,分配需求,高,I3、I5、I6,每类层/模型至少一组对拍通过；梯度比较覆盖主要参数与输入；对拍报告列出用例、容差与结果,v1.0,分析,Dev（SE 验收）
-AR,AR-PERF-01,应提供 Google Benchmark 套件与基线：1024³ F32 matmul、逐元素、softmax、MNIST MLP step/epoch；采集编译器版本、flags、CPU、线程数等环境信息，输出可重复的 JSON/Markdown 报告。,SR-PERF-01、SR-SYS-07,分配需求,高,I1、I3、I4,一段命令可运行全部基准；基线报告提交到 docs/benchmarks；报告含环境信息；重复运行波动范围有记录；I1 先交 matmul 基线，I3 补齐训练基线，I4 定稿报告,v1.0,分析,Dev（SE 验收）
+AR,AR-PERF-01,应提供 Google Benchmark 套件与基线：1024³ F32 matmul、逐元素、softmax、MNIST MLP step/epoch；采集编译器版本、flags、CPU、线程数等环境信息，输出可重复的 JSON/Markdown 报告。,SR-PERF-01、SR-SYS-07,分配需求,高,I1、I3、I4,一段命令可运行全部基准；基线报告提交到 docs/benchmarks；报告含环境信息；重复运行波动范围有记录；I1 先交 matmul 基线，I3 补齐训练基线，I4 定稿报告,v1.0,开发,Dev（SE 验收）
 AR,AR-PERF-02,应完成 matmul 优化：循环重排、分块（cache tiling）、多线程按输出分块并行、std::simd 或自动向量化微内核（实验开关失败时回退标量）；可选 CBLAS 仅作对照且默认关闭。,SR-PERF-02,分配需求,高,I4,1024³ F32 相对 naive 基线 ≥5×（同机、同编译选项）；正确性、oracle、gradcheck 回归全部通过；同输入重复运行结果一致；优化前后基准报告入库,v1.0,分析,Dev（SE 验收）
 AR,AR-PERF-03,应提供基于 std::jthread 的线程池与 parallel_for：按输出分片、无共享写冲突、支持嵌套调用保护与线程数配置；提供 TSan 验证。,SR-PERF-02、SR-SYS-07,分配需求,高,I4,线程池单测与并行 GEMM 正确性测试通过；TSan（CI 可选任务或本地）无数据竞争；线程数=1 与 >1 结果一致；不依赖 std::execution,v1.0,分析,Dev（SE 验收）
 AR,AR-PERF-04,应交付性能剖析与优化报告：profile 证据（perf、VTune、Tracy 任一）、热点分析、每轮优化前后数据、最终结论与未达标项或后续建议。,SR-PERF-01、SR-PERF-02,分配需求,高,I4,报告评审通过；每个优化结论可追溯到基准数据与 profile 证据；≥5× 门限结果明确列出,v1.0,分析,Dev（SE 验收）
