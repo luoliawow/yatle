@@ -152,11 +152,20 @@ std::int64_t saturating_mul(std::int64_t lhs, std::int64_t rhs) noexcept {
 
 std::int64_t compute_numel(const Shape &sizes, const char *op, DType dtype,
                            Device device) {
+  bool has_zero = false;
   for (const std::int64_t dim : sizes) {
     if (dim < 0) {
       raise_shape(op, "shape dimensions must be non-negative", sizes, dtype,
                   device);
     }
+    if (dim == 0) {
+      has_zero = true;
+    }
+  }
+  if (has_zero) {
+    // Any zero extent makes the element count zero; do not let unrelated
+    // extreme extents (e.g. {INT64_MAX, INT64_MAX, 0}) trip overflow checks.
+    return 0;
   }
   std::int64_t result = 1;
   for (const std::int64_t dim : sizes) {
@@ -204,10 +213,19 @@ Shape resolve_shape(const Shape &requested, std::int64_t numel, const char *op,
     }
     if (dim == 0) {
       has_zero_dim = true;
-      continue;
     }
-    known_product =
-        checked_mul(known_product, dim, op, requested, dtype, device);
+  }
+  if (!has_zero_dim) {
+    // A zero dimension makes the element count zero regardless of other
+    // extents, so extreme non-zero extents must not trigger a spurious
+    // overflow error (e.g. view({0, INT64_MAX, INT64_MAX}) of an empty
+    // tensor).
+    for (const std::int64_t dim : requested) {
+      if (dim > 0) {
+        known_product =
+            checked_mul(known_product, dim, op, requested, dtype, device);
+      }
+    }
   }
 
   if (negative_one_index == -1) {
