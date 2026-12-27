@@ -74,9 +74,7 @@ def values_token(tensor) -> str:
 def make_tensor(dtype_name: str, shape, values):
     dtype = DTYPES[dtype_name]
     tensor = torch.tensor(values, dtype=dtype)
-    if tuple(shape):
-        tensor = tensor.reshape(tuple(shape))
-    return tensor
+    return tensor.reshape(tuple(shape))
 
 
 def apply_via(tensor, via):
@@ -296,6 +294,136 @@ def main() -> int:
             empty_lhs,
             empty_rhs,
         )
+        scalar_lhs_1d = make_tensor("F32", [], [2.5])
+        rhs_1d = make_tensor("F32", [3], [1.0, -2.0, 4.0])
+        fixtures.tensor_case(
+            f"op_{op_name}_zero_dim_broadcast",
+            op_name,
+            op,
+            scalar_lhs_1d,
+            rhs_1d,
+        )
+
+    # Extended layout, rank, mixed-dtype broadcast, and special-value cases.
+    for op_name in ["add", "sub", "mul", "div"]:
+        op = ops[op_name]
+        base_narrow = make_tensor("F32", [4, 4], base_values("F32", [4, 4], 51))
+        rhs_narrow = make_tensor("F32", [2, 4], base_values("F32", [2, 4], 53))
+        fixtures.tensor_case(
+            f"op_{op_name}_F32_narrow",
+            op_name,
+            op,
+            base_narrow,
+            rhs_narrow,
+            lhs_via="narrow:0:1:2",
+        )
+        base_expand = make_tensor("F32", [2, 1], [1.5, -2.0])
+        rhs_expand = make_tensor("F32", [3], [2.0, 0.5, -1.0])
+        fixtures.tensor_case(
+            f"op_{op_name}_F32_expand_const",
+            op_name,
+            op,
+            base_expand,
+            rhs_expand,
+            lhs_via="expand:2:3",
+        )
+        base_permute = make_tensor(
+            "F32", [2, 3, 4], base_values("F32", [2, 3, 4], 55)
+        )
+        rhs_permute = make_tensor("F32", [2, 3], base_values("F32", [2, 3], 57))
+        fixtures.tensor_case(
+            f"op_{op_name}_F32_permute",
+            op_name,
+            op,
+            base_permute,
+            rhs_permute,
+            lhs_via="permute:2:0:1",
+        )
+        base_unsqueeze = make_tensor("F32", [2, 3], base_values("F32", [2, 3], 59))
+        rhs_unsqueeze = make_tensor("F32", [3], [1.0, -1.0, 2.0])
+        fixtures.tensor_case(
+            f"op_{op_name}_F32_unsqueeze",
+            op_name,
+            op,
+            base_unsqueeze,
+            rhs_unsqueeze,
+            lhs_via="unsqueeze:1",
+        )
+        lhs_rank = make_tensor("F32", [3], [1.0, 2.0, 3.0])
+        rhs_rank = make_tensor(
+            "F32", [2, 3], [10.0, 20.0, 30.0, -1.0, -2.0, -3.0]
+        )
+        fixtures.tensor_case(
+            f"op_{op_name}_F32_rhs_higher_rank",
+            op_name,
+            op,
+            lhs_rank,
+            rhs_rank,
+        )
+        lhs_mixed = make_tensor("F32", [2, 3], base_values("F32", [2, 3], 61))
+        rhs_mixed = make_tensor("F64", [2], [1.5, -2.5])
+        fixtures.tensor_case(
+            f"op_{op_name}_F32_F64_noncontig_mixed_broadcast",
+            op_name,
+            op,
+            lhs_mixed,
+            rhs_mixed,
+            lhs_via="transpose:0:1",
+        )
+
+        special_lhs = torch.tensor(
+            [float("nan"), float("inf"), -float("inf"), 0.0],
+            dtype=torch.float32,
+        )
+        special_rhs = torch.tensor([1.0, 1.0, 1.0, float("inf")], dtype=torch.float32)
+        fixtures.tensor_case(
+            f"op_{op_name}_F32_special_values",
+            op_name,
+            op,
+            special_lhs,
+            special_rhs,
+        )
+
+    for dtype_name in ["I32", "I64"]:
+        lhs_zero = make_tensor(dtype_name, [4], [1, 0, -1, 5])
+        rhs_zero = make_tensor(dtype_name, [4], [0, 0, 0, 0])
+        fixtures.tensor_case(
+            f"op_div_{dtype_name}_true_division_by_zero",
+            "div",
+            torch.div,
+            lhs_zero,
+            rhs_zero,
+        )
+
+    # Scalar division by zero and NaN/Inf scalar behavior.
+    scalar_zero_tensor = torch.tensor(
+        [0.0, 1.0, -1.0, float("nan"), float("inf")], dtype=torch.float32
+    )
+    fixtures.scalar_case(
+        "op_div_F32_float_0_right_special",
+        "div",
+        torch.div,
+        scalar_zero_tensor,
+        0.0,
+        "float",
+    )
+    fixtures.scalar_case(
+        "op_div_F32_float_0_left_special",
+        "div",
+        torch.div,
+        scalar_zero_tensor,
+        0.0,
+        "float",
+        left=True,
+    )
+    fixtures.scalar_case(
+        "op_add_F32_nan_right_special",
+        "add",
+        torch.add,
+        scalar_zero_tensor,
+        float("nan"),
+        "float",
+    )
 
     # Scalar overloads (wrapped-scalar promotion rules).
     scalar_tensors = [
@@ -320,16 +448,15 @@ def main() -> int:
                     scalar,
                     scalar_kind,
                 )
-                if op_name in ("sub", "div"):
-                    fixtures.scalar_case(
-                        f"op_{op_name}_{dtype_name}_{scalar_kind}_left",
-                        op_name,
-                        op,
-                        tensor,
-                        scalar,
-                        scalar_kind,
-                        left=True,
-                    )
+                fixtures.scalar_case(
+                    f"op_{op_name}_{dtype_name}_{scalar_kind}_left",
+                    op_name,
+                    op,
+                    tensor,
+                    scalar,
+                    scalar_kind,
+                    left=True,
+                )
 
     # Overflow/wrapping scalar boundary for integral tensors.
     int32_tensor = make_tensor("I32", [2, 2], [1, 2, 3, 4])
