@@ -2,7 +2,7 @@
 
 `yatle` 是一个用 C++26 从零实现、CPU 优先、对标 PyTorch 的学习型深度学习框架。C++ 命名空间为 `ytl`，公共头文件根目录为 `include/ytl/`，聚合头为 `<ytl/ytl.h>`。
 
-> 当前进度：I0（准备与工具链）已交付并验收；I1 Tensor 模块（AR-TEN-01～06）已合并并经 SE 复验通过（AR-TEN-01～06 完成，BUG-001～007 关闭）；I1 剩余范围按 `WO-I1` 推进，阶段 1 已实现 AR-OP-01（add/sub/mul/div 含标量重载、广播、非连续/0 维/空张量）并修复 OBS-I1-04/05，待 SE 验收；I1 其余 ops/io/benchmark 继续按 [SDD-yatle-v1.0-I1-ops-io.md](docs/design/SDD-yatle-v1.0-I1-ops-io.md) 推进。需求与设计基线见 [docs/requirements/RDS-yatle-v1.0.md](docs/requirements/RDS-yatle-v1.0.md)、[docs/design/SDD-yatle-v1.0-I0.md](docs/design/SDD-yatle-v1.0-I0.md) 与 [docs/design/SDD-yatle-v1.0-I1-tensor.md](docs/design/SDD-yatle-v1.0-I1-tensor.md)。
+> 当前进度：I0（准备与工具链）已交付并验收；I1 Tensor 模块（AR-TEN-01～06）已合并并经 SE 复验通过（AR-TEN-01～06 完成，BUG-001～007 关闭）；I1 剩余范围按 `WO-I1` 推进，阶段 1 已实现 AR-OP-01（add/sub/mul/div 含标量重载、广播、非连续/0 维/空张量）并修复 OBS-I1-04/05，已通过 SE 验收（见 [AR-I1-ops-stage1.md](docs/requirements/reviews/AR-I1-ops-stage1.md)；AR-INF-07 清单复核关闭）；阶段 2（AR-OP-02/03）及 I1 其余 ops/io/benchmark 继续按 [SDD-yatle-v1.0-I1-ops-io.md](docs/design/SDD-yatle-v1.0-I1-ops-io.md) 推进。需求与设计基线见 [docs/requirements/RDS-yatle-v1.0.md](docs/requirements/RDS-yatle-v1.0.md)、[docs/design/SDD-yatle-v1.0-I0.md](docs/design/SDD-yatle-v1.0-I0.md) 与 [docs/design/SDD-yatle-v1.0-I1-tensor.md](docs/design/SDD-yatle-v1.0-I1-tensor.md)。
 
 ## 环境要求
 
@@ -129,6 +129,7 @@ docs/                        需求、设计、ADR、环境与笔记
 | [docs/requirements/work-orders/WO-I1.md](docs/requirements/work-orders/WO-I1.md) | I1 工作令（Tensor 复验与 I1 剩余范围） |
 | [docs/requirements/reviews/AR-I0.md](docs/requirements/reviews/AR-I0.md) | I0 验收报告 |
 | [docs/requirements/reviews/AR-I1-tensor.md](docs/requirements/reviews/AR-I1-tensor.md) | I1 Tensor 阶段验收报告（含 BUG-001～007） |
+| [docs/requirements/reviews/AR-I1-ops-stage1.md](docs/requirements/reviews/AR-I1-ops-stage1.md) | I1 阶段 1 验收报告（AR-OP-01、OBS-I1-04/05、AR-INF-07） |
 | [docs/requirements/deliveries/I0-delivery.md](docs/requirements/deliveries/I0-delivery.md) | I0 交付记录 |
 | [docs/requirements/deliveries/I1-tensor-delivery.md](docs/requirements/deliveries/I1-tensor-delivery.md) | I1 Tensor 交付记录 |
 | [docs/environment.md](docs/environment.md) | 实测环境记录 |
