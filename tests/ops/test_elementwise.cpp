@@ -36,6 +36,11 @@ TEST(Elementwise, AddBroadcastAndNonContiguous) {
   auto zero_dim = ytl::mul(scalar, scalar);
   EXPECT_EQ(zero_dim.shape(), ytl::Shape{});
   EXPECT_EQ(zero_dim.item<float>(), 16.0F);
+  auto one_d = ytl::from_vector(std::vector<float>{1.0F, 2.0F, 3.0F}, {3});
+  auto zero_dim_broadcast = ytl::add(scalar, one_d);
+  EXPECT_EQ(zero_dim_broadcast.shape(), (ytl::Shape{3}));
+  EXPECT_EQ(ytl::test::flat_values<float>(zero_dim_broadcast),
+            (std::vector<float>{5.0F, 6.0F, 7.0F}));
 
   auto empty = ytl::zeros({0, 3}, ytl::DType::F64);
   auto empty_results = ytl::div(empty, ytl::ones({1, 3}, ytl::DType::F64));
@@ -74,6 +79,19 @@ TEST(Elementwise, DtypePromotionAndBooleanSemantics) {
   EXPECT_EQ(bool_div.dtype(), ytl::DType::F32);
   EXPECT_EQ(ytl::test::flat_values<float>(bool_div),
             (std::vector<float>{1.0F, 0.0F}));
+
+  auto int_zero = ytl::from_vector(
+      std::vector<std::int32_t>{1, 0, -1, 5}, {4});
+  auto int_denominator_zero = ytl::zeros({4}, ytl::DType::I32);
+  auto int_div_zero = ytl::div(int_zero, int_denominator_zero);
+  EXPECT_EQ(int_div_zero.dtype(), ytl::DType::F32);
+  const auto int_div_values = ytl::test::flat_values<float>(int_div_zero);
+  EXPECT_TRUE(std::isinf(int_div_values[0]));
+  EXPECT_GT(int_div_values[0], 0.0F);
+  EXPECT_TRUE(std::isnan(int_div_values[1]));
+  EXPECT_TRUE(std::isinf(int_div_values[2]));
+  EXPECT_LT(int_div_values[2], 0.0F);
+  EXPECT_GT(int_div_values[3], 0.0F);
 }
 
 TEST(Elementwise, ScalarWrappedRulesAndSides) {

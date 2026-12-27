@@ -322,9 +322,89 @@ void compare_tensor(const ytl::Tensor &actual, const ytl::DType expected_dtype,
   }
 }
 
+TEST(ElementwiseOracle, FixtureCoverageAndProvenance) {
+  const std::vector<Case> cases = load_cases();
+  ASSERT_GE(cases.size(), 250U);
+  std::size_t zero_dim_results = 0;
+  std::size_t zero_dim_inputs = 0;
+  std::size_t via_narrow = 0;
+  std::size_t via_expand = 0;
+  std::size_t via_permute = 0;
+  std::size_t via_unsqueeze = 0;
+  std::size_t rhs_higher_rank = 0;
+  std::size_t noncontig_mixed_dtype = 0;
+  std::size_t scalar_left_add_mul = 0;
+  std::size_t nan_results = 0;
+  std::size_t inf_results = 0;
+  std::size_t int_div_zero = 0;
+  for (const Case &test_case : cases) {
+    const std::string &op = test_case.at("op");
+    if (test_case.at("result_shape").empty()) {
+      ++zero_dim_results;
+    }
+    if (test_case.at("lhs_shape").empty()) {
+      ++zero_dim_inputs;
+    }
+    for (const std::string prefix : {"lhs_via", "rhs_via"}) {
+      if (!test_case.has(prefix)) {
+        continue;
+      }
+      const std::string &via = test_case.at(prefix);
+      if (via.starts_with("narrow:")) {
+        ++via_narrow;
+      } else if (via.starts_with("expand:")) {
+        ++via_expand;
+      } else if (via.starts_with("permute:")) {
+        ++via_permute;
+      } else if (via.starts_with("unsqueeze:")) {
+        ++via_unsqueeze;
+      }
+    }
+    if (test_case.at("rhs_kind") == "tensor") {
+      if (parse_shape(test_case.at("rhs_shape")).size() >
+          parse_shape(test_case.at("lhs_shape")).size()) {
+        ++rhs_higher_rank;
+      }
+      if ((test_case.has("lhs_via") || test_case.has("rhs_via")) &&
+          test_case.at("lhs_dtype") != test_case.at("rhs_dtype")) {
+        ++noncontig_mixed_dtype;
+      }
+    } else if (test_case.at("rhs_kind") == "scalar" &&
+               test_case.at("scalar_side") == "left" &&
+               (op == "add" || op == "mul")) {
+      ++scalar_left_add_mul;
+    }
+    const std::string &result = test_case.at("result_values");
+    if (result.find("nan") != std::string::npos) {
+      ++nan_results;
+    }
+    if (result.find("inf") != std::string::npos) {
+      ++inf_results;
+    }
+    if (test_case.at("name").find("true_division_by_zero") !=
+            std::string::npos &&
+        (result.find("inf") != std::string::npos ||
+         result.find("nan") != std::string::npos)) {
+      ++int_div_zero;
+    }
+  }
+  EXPECT_GE(zero_dim_results, 4U);
+  EXPECT_GE(zero_dim_inputs, 8U);
+  EXPECT_GT(via_narrow, 0U);
+  EXPECT_GT(via_expand, 0U);
+  EXPECT_GT(via_permute, 0U);
+  EXPECT_GT(via_unsqueeze, 0U);
+  EXPECT_GT(rhs_higher_rank, 0U);
+  EXPECT_GT(noncontig_mixed_dtype, 0U);
+  EXPECT_GT(scalar_left_add_mul, 0U);
+  EXPECT_GT(nan_results, 0U);
+  EXPECT_GT(inf_results, 0U);
+  EXPECT_EQ(int_div_zero, 2U);
+}
+
 TEST(ElementwiseOracle, RunsAllTorchCases) {
   const std::vector<Case> cases = load_cases();
-  ASSERT_GE(cases.size(), 100U);
+  ASSERT_GE(cases.size(), 250U);
   for (const Case &test_case : cases) {
     const std::string name = test_case.at("name");
     SCOPED_TRACE(name);
