@@ -1,8 +1,10 @@
 # YATLE — Yet Another Tensor Learning Engine
 
+> **基线状态（2026-12-27 更正）**：按项目所有者决定，**v1.0 需求基线暂缓**，状态为 **“待项目所有者评审（基线暂缓）”**。原 BR-001 未经项目所有者本人评审/签署，不生效；**暂停 I1 及后续任何开发/验收推进，不再新增基线或下发工作令**。纠正记录见 [docs/requirements/reviews/BR-001-correction.md](docs/requirements/reviews/BR-001-correction.md)，审阅指南见 [docs/requirements/reviews/RDS-v1.0-review-guide.md](docs/requirements/reviews/RDS-v1.0-review-guide.md)。以下进度与设计/SDD 文档仅为历史实施与待评审提案，不作为已锁定基线或生效约束。
+
 `yatle` 是一个用 C++26 从零实现、CPU 优先、对标 PyTorch 的学习型深度学习框架。C++ 命名空间为 `ytl`，公共头文件根目录为 `include/ytl/`，聚合头为 `<ytl/ytl.h>`。
 
-> 当前进度：I0（准备与工具链）已交付并验收；I1 Tensor 模块（AR-TEN-01～06）已合并，SE 检视发现的 BUG-001～007 已修复（真实 PyTorch 离线 oracle `backend=torch`、空张量视图、浮点转换 UB、非法 dtype 提升、空/单元素 stride 溢出、错误上下文）并等待 SE 复验；I1 其余 ops/io/benchmark 按 `WO-I1` 推进。需求与设计基线见 [docs/requirements/RDS-yatle-v1.0.md](docs/requirements/RDS-yatle-v1.0.md)、[docs/design/SDD-yatle-v1.0-I0.md](docs/design/SDD-yatle-v1.0-I0.md) 与 [docs/design/SDD-yatle-v1.0-I1-tensor.md](docs/design/SDD-yatle-v1.0-I1-tensor.md)。
+> 历史进度（基线暂缓前，仅供了解代码现状）：I0 工具链/底层框架与 I1 Tensor 模块（AR-TEN-01～06）代码已合并且 SE 有历史自检/复验记录（79/79 测试通过，PyTorch 离线 oracle `backend=torch` 90 cases）；I1 其余 ops/io/benchmark 尚未交付，已暂停。历史需求评审稿见 [docs/requirements/RDS-yatle-v1.0.md](docs/requirements/RDS-yatle-v1.0.md)（v1.0-RC3，待项目所有者评审）；设计评审稿见 `docs/design/SDD-yatle-v1.0-*.md`（设计基线暂缓，不生效）。
 
 ## 环境要求
 
@@ -115,9 +117,9 @@ docs/                        需求、设计、ADR、环境与笔记
 | 文档 | 说明 |
 |---|---|
 | [docs/requirements/RDS-yatle-v1.0.md](docs/requirements/RDS-yatle-v1.0.md) | v1.0 需求基线（IR/SR/AR） |
-| [docs/design/SDD-yatle-v1.0-I0.md](docs/design/SDD-yatle-v1.0-I0.md) | I0 设计基线 |
-| [docs/design/SDD-yatle-v1.0-basic-feature.md](docs/design/SDD-yatle-v1.0-basic-feature.md) | 底层公共框架 + 环境同批交付 SDD（v1.0 设计基线） |
-| [docs/design/SDD-yatle-v1.0-I1-tensor.md](docs/design/SDD-yatle-v1.0-I1-tensor.md) | 迭代 I1 Tensor 设计基线（v1.0） |
+| [docs/design/SDD-yatle-v1.0-I0.md](docs/design/SDD-yatle-v1.0-I0.md) | I0 设计说明书（评审稿；设计基线暂缓，待项目所有者评审） |
+| [docs/design/SDD-yatle-v1.0-basic-feature.md](docs/design/SDD-yatle-v1.0-basic-feature.md) | 底层公共框架 + 环境同批交付 SDD（评审稿；设计基线暂缓） |
+| [docs/design/SDD-yatle-v1.0-I1-tensor.md](docs/design/SDD-yatle-v1.0-I1-tensor.md) | 迭代 I1 Tensor 设计说明书（评审稿；设计基线暂缓） |
 | [docs/requirements/work-orders/WO-I0.md](docs/requirements/work-orders/WO-I0.md) | I0 工作令 |
 | [docs/requirements/work-orders/WO-I1.md](docs/requirements/work-orders/WO-I1.md) | I1 工作令（Tensor 复验与 I1 剩余范围） |
 | [docs/requirements/reviews/AR-I0.md](docs/requirements/reviews/AR-I0.md) | I0 验收报告 |
@@ -134,6 +136,9 @@ docs/                        需求、设计、ADR、环境与笔记
 | [docs/notes/adding-an-op-checklist.md](docs/notes/adding-an-op-checklist.md) | 新增算子接入清单 |
 | [docs/notes/devlog-0001.md](docs/notes/devlog-0001.md) | 开发日志 #1（I0） |
 | [docs/notes/devlog-0002.md](docs/notes/devlog-0002.md) | 开发日志 #2（I1 Tensor 检视修复与 oracle） |
+| [docs/design/SDD-yatle-v1.0-I1-ops-io.md](docs/design/SDD-yatle-v1.0-I1-ops-io.md) | 迭代 I1 剩余 ops/io/oracle/bench 设计说明书（评审稿；设计基线暂缓） |
+| [docs/requirements/reviews/BR-001-correction.md](docs/requirements/reviews/BR-001-correction.md) | 基线状态纠正记录：BR-001 未生效、v1.0 基线暂缓、暂停推进 |
+| [docs/requirements/reviews/RDS-v1.0-review-guide.md](docs/requirements/reviews/RDS-v1.0-review-guide.md) | RDS v1.0 项目所有者审阅指南（章节路径与待确认项） |
 | [docs/requirements/templates/](docs/requirements/templates/) | 协作模板（BR/CR/交付说明/验收报告/澄清问题单） |
 
 ## 约束与范围
@@ -141,5 +146,5 @@ docs/                        需求、设计、ADR、环境与笔记
 - 核心库与验收测试只依赖 GCC 16 已验证的 C++26 能力；反射/契约/`std::simd`/展开语句仅作为默认关闭的实验开关。
 - 用户输入错误抛 `ytl::Error` 派生异常；可恢复 I/O 解析返回 `std::expected`；内部不变量用 `YTL_CHECK`/`YTL_ASSERT`。
 - RNG 统一使用 `ytl::rng`，不要求与 PyTorch 逐位一致。
-- 当前已落地 `core` 与 I1 Tensor（AR-TEN-01～06）；I1 其余 ops/io/benchmark 按 `WO-I1` 推进。CUDA、Python 绑定、图编译、量化等仍不在 v1.0 范围。
-- 本 README 不替代需求/设计基线；范围与验收以 RDS/SDD/WO 为准。
+- 当前代码已落地 `core` 与 I1 Tensor（历史实现）；**因 v1.0 基线暂缓，暂停 I1 其余 ops/io/benchmark 及后续开发/验收推进**，待项目所有者本人评审确认后另行决定。CUDA、Python 绑定、图编译、量化等仍在待评审的 v1.0 范围外提案中。
+- 本 README 不替代需求/设计文档；范围与验收以经项目所有者本人签署的 RDS/SDD/WO 为准；当前基线暂缓，`RDS-yatle-v1.0.md`、SDD、WO 均不作为生效约束。

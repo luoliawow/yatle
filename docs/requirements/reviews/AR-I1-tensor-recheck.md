@@ -1,5 +1,7 @@
 # I1 Tensor 阶段复验报告（PR #2，BUG-001～007 关闭复验）
 
+> **基线状态更正（2026-12-27）**：RDS v1.0 基线暂缓（原 BR-001 未经项目所有者本人签署，见 [BR-001-correction.md](BR-001-correction.md)）；暂停 I1 及后续开发/验收推进，不再新增基线与工作令。本复验报告中的“通过/完成/RTM 更新”仅为基线暂缓前的 SE 历史自检记录，**不构成生效验收结论**；代码与夹具作为历史实施保留，待项目所有者本人评审基线后决定是否确认或重审。
+
 - 复验对象（commit/tag、交付说明）：PR #2（`fix/i1-tensor-review` → `main`）merge `4d9cabb`；提交 `ce21832`（fix(tensor): resolve SE review findings with PyTorch oracle）、`d462d48`/`c552a65`（交付/CI 记录）；首轮对象见 `AR-I1-tensor.md`（PR #1 merge `0632666`）；交付记录见 `docs/requirements/deliveries/I1-tensor-delivery.md` §5（待 Dev 最终署名）
 - 复验日期 / 复验人（SE）：2026-12-27 / Yatle SE
 - 复验依据：RDS v1.0、`SDD-yatle-v1.0-I1-tensor.md` v1.0、`AR-I1-tensor.md`（BUG-001～007）、`WO-I1.md` v1.0 阶段 0

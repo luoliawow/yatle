@@ -3,11 +3,13 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | YATLE-SDD-I1-OPS-IO-001 |
-| 版本/状态 | **v1.0（设计基线，已锁定）** |
+| 版本/状态 | **v1.0 评审稿（设计基线暂缓，待项目所有者评审）** |
 | 日期 | 2026-12-27 |
-| 依据 | RDS v1.0 基线（SR-OP-01/02/03/05、SR-IO-01/02、SR-PERF-01、SR-SYS-04/05、AR-OP-01/02/03[I1 部分]/05/06、AR-IO-01/02/03[I1 阶段]、AR-PERF-01[I1 阶段]、AR-INF-07）；`SDD-yatle-v1.0-I1-tensor.md` v1.0；`SDD-yatle-v1.0-basic-feature.md` v1.0；`docs/architecture.md`；`WO-I1.md` v1.1 |
-| 适用范围 | 迭代 I1 剩余范围（AR-OP-01、02、03[relu/sigmoid/tanh]、05、06；AR-IO-01、02[张量级]、03[I1 阶段]；AR-PERF-01[matmul 基线]；AR-INF-07 接入清单复核） |
-| 变更规则 | 本基线后的设计变更须走 CR 或由 SE 修订 SDD 并记录；需求仍以 RDS v1.0 为唯一基线 |
+| 依据 | RDS v1.0-RC3（待项目所有者评审；基线暂缓；SR-OP-01/02/03/05、SR-IO-01/02、SR-PERF-01、SR-SYS-04/05、AR-OP-01/02/03[I1 部分]/05/06、AR-IO-01/02/03[I1 阶段]、AR-PERF-01[I1 阶段]、AR-INF-07）；`SDD-yatle-v1.0-I1-tensor.md`（评审稿）；`SDD-yatle-v1.0-basic-feature.md`（评审稿）；`docs/architecture.md`；`WO-I1.md`（暂停/历史） |
+| 适用范围 | 迭代 I1 剩余范围（待评审提案，当前暂停）：AR-OP-01、02、03[relu/sigmoid/tanh]、05、06；AR-IO-01、02[张量级]、03[I1 阶段]；AR-PERF-01[matmul 基线]；AR-INF-07 接入清单复核 |
+| 变更规则 | 基线暂缓期间本文为评审稿，不生效；恢复后设计变更须走 CR 或由 SE 修订 SDD 并记录；需求仍以经项目所有者签署的 RDS 为准 |
+
+> **基线状态更正（2026-12-27）**：按 `docs/requirements/reviews/BR-001-correction.md`，RDS v1.0 基线暂缓、暂停 I1 及后续开发/验收；本文原“v1.0 设计基线已锁定”声明不生效，仅作待项目所有者评审的设计评审稿，不构成开工依据。本文描述的设计提案可在所有者审阅 RDS 时一并参考。
 
 > 说明：本文固定 I1 剩余范围的公共接口、语义边界、错误行为与证据映射；未规定的内部结构、kernel 实现策略与文件组织由 Dev 在不违反本文与 RDS §3 约束下决定，并在交付说明记录关键取舍。I1 只交付前向；反向/autograd 属 I2+。
 

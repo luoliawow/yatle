@@ -1,5 +1,7 @@
 # I1 Tensor 交付记录（SE 补登记）
 
+> **基线状态更正（2026-12-27）**：RDS v1.0 基线暂缓（原 BR-001 未经项目所有者本人签署，见 [../reviews/BR-001-correction.md](../reviews/BR-001-correction.md)）；本交付记录及 SE 复验确认仅为历史工作记录，不构成生效验收结论；暂停 I1 及后续开发/验收，待项目所有者本人评审基线后决定是否确认。
+
 - 提交范围（commit/tag）：PR #1（`dev/i1-tensor` → `main`）merge commit `0632666ec17deb43ed785bcb2136eada61e4abb2`；PR head `37e57d555df2a17428770f1b2bd8ac61bbde2391`；实现提交 `62ef9e7`（AR-TEN-01..06）、`37e57d5`（极端 stride/copy_ 别名/UBSan 门禁加固）
 - 迭代目标与承诺 AR：迭代 I1 的 Tensor 模块 AR-TEN-01～AR-TEN-06（SDD `YATLE-SDD-I1-TEN-001` v1.0）
 - 环境（实测）：WSL2 Arch Linux x86_64；`g++ 16.2.1 20260810`；CMake `4.5.2`；Ninja `1.13.2`；Python `3.14.10`；Git `2.98.0`；CI 未安装 PyTorch；本地独立 oracle venv（仓库外 `/tmp/opencode/oracle-venv`）安装 `torch 2.16.0+cpu`

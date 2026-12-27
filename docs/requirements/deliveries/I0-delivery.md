@@ -1,5 +1,7 @@
 # I0 迭代交付记录（SE 补登记）
 
+> **基线状态更正（2026-12-27）**：RDS v1.0 基线暂缓（原 BR-001 未经项目所有者本人签署，见 [../reviews/BR-001-correction.md](../reviews/BR-001-correction.md)）；本交付记录仅为历史工作记录，相关验收/完成状态不构成生效结论；暂停 I1 及后续开发/验收，待项目所有者本人评审基线后决定是否确认。
+
 - 提交范围（commit/tag）：`002ea5a`（core 框架 + I0 门禁）、`a758ce7`（CMake 检查模块化/compile_commands/basic SDD 基线），经 PR #1 合并至 `main`（merge `0632666`）
 - 迭代目标与承诺 AR：I0 工具链与工程底座，AR-INF-01～AR-INF-08
 - 环境（实测，详见 `docs/environment.md`）：WSL2 Arch Linux x86_64；`g++ 16.2.1 20260810`；CMake `4.5.2`；Ninja `1.13.2`；Python `3.14.10`；Git `2.98.0`；GoogleTest `1.18.0`、Google Benchmark `1.10.0`（系统包）；CPU Ryzen 7 9800X3D；GPU RTX 5070 Ti 仅记录
@@ -36,7 +38,7 @@
 
 - 基础框架范围按 `SDD-yatle-v1.0-basic-feature.md` v1.0 执行：`dtype`/`storage` 随 I0 先落地，完整 I1 验收在 I1 进行。
 - 测试/基准依赖采用 Arch 系统包（gtest 1.18.0 / benchmark 1.10.0），记录于 ADR-0001/`docs/environment.md`；CI 使用 `archlinux:base-devel` 容器（与本地 Arch 同源 GCC16）。
-- 过程偏差：`WO-I1` 未在 I1 Tensor 实现前签发（SDD-I1-Tensor 已基线）；I0/I1 正式交付说明未提交。SE 已在本次复核中补登记交付记录并补发后续工作令/计划。
+- 过程偏差（历史记录）：`WO-I1` 未在 I1 Tensor 实现前签发（原记录称 SDD-I1-Tensor 已基线；现设计基线随需求基线暂缓）；I0/I1 正式交付说明未提交。SE 已在本次复核中补登记交付记录并补发后续工作令/计划（现均随基线暂缓暂停）。
 
 ## 4. 问题、风险与需要 SE 决策的事项
 

@@ -1,5 +1,7 @@
 # Devlog #2 — I1 Tensor 检视修复、真实 PyTorch Oracle 与文档同步
 
+> **基线状态更正（2026-12-27）**：RDS v1.0 基线暂缓（原 BR-001 未经项目所有者本人签署，见 [../requirements/reviews/BR-001-correction.md](../requirements/reviews/BR-001-correction.md)）；本文为历史开发记录，暂停 I1 及后续开发/验收推进，待项目所有者本人评审基线后决定是否继续。
+
 - 日期：2026-12-27
 - 范围：关闭 `AR-I1-tensor.md` 阶段验收报告中的 BUG-001～007 与 OBS-I0-01/OBS-I1-01/OBS-I1-02；不修改 RDS/RTM/TRACE/SDD/AR 评审记录
 - 关联依据：`WO-I1.md` v1.0 阶段 0、`AR-I1-tensor.md`、`AR-I0.md`、`WO-I1.md` 阶段 0 第 2 步

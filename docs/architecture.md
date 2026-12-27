@@ -25,7 +25,7 @@ C++26 标准库（+ 默认关闭的可选实验特性）
 
 - I0 落地的模块：`core/error`、`core/log`、`core/rng`、`core/dtype`、`core/storage`，以及探针、测试、基准与构建/CI 基础设施。
 - I1 已落地 `tensor` 模块：`include/ytl/device.hpp`、`include/ytl/tensor.hpp`，实现位于 `src/tensor/`（`tensor`/`factory`/`views`/`conversion`/`repr`），内部结构与访问器位于 `src/internal/tensor_impl.hpp`；测试位于 `tests/tensor/`。
-- 基础功能与 Tensor 设计基线见 `docs/design/SDD-yatle-v1.0-basic-feature.md`、`docs/design/SDD-yatle-v1.0-I1-tensor.md`；正式范围以 RDS/CR/WO 为准。
+- 基础功能与 Tensor 设计评审稿见 `docs/design/SDD-yatle-v1.0-basic-feature.md`、`docs/design/SDD-yatle-v1.0-I1-tensor.md`（设计基线随 RDS v1.0 基线暂缓，待项目所有者评审；正式范围以经所有者签署的 RDS/CR/WO 为准）。
 - ops、autograd、nn 等按 RDS/WO 在后续迭代交付，不得在 Tensor/core 中反向依赖。
 
 ## 2. 目录与头文件边界

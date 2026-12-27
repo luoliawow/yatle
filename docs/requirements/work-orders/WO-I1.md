@@ -1,17 +1,19 @@
 # 工作令 WO-I1：迭代 1（Tensor 复验与 I1 剩余范围）
 
+> **状态更正（2026-12-27）**：按 `docs/requirements/reviews/BR-001-correction.md`，原 BR-001 未经项目所有者本人签署、不生效，RDS v1.0 基线暂缓；本工作令**暂停、不作为当前有效指令**，仅作历史记录保留。按项目所有者决定，**暂停 I1 及后续任何开发/验收推进，不再新增基线或下发工作令**；待项目所有者本人评审确认基线后再决定是否恢复/重发。以下阶段 1～3 计划与进展仅为暂停前历史记录/提案。
+
 | 项 | 内容 |
 |---|---|
 | 工作令编号 | WO-I1 |
-| 版本/状态 | **v1.1 执行中**（2026-12-27；阶段 0 已完成，阶段 1～3 待 Dev 反讲后开工） |
+| 版本/状态 | **暂停（历史记录；原 v1.1 执行中已中止，待项目所有者评审基线）** |
 | 日期 | 2026-12-27 |
-| 依据 | RDS v1.0 基线（§5、§6、§9.1）；`AR-I0.md`、`AR-I1-tensor.md`、`AR-I1-tensor-recheck.md`；`SDD-yatle-v1.0-I1-tensor.md` v1.0（已基线）；`SDD-yatle-v1.0-basic-feature.md` v1.0；`SDD-yatle-v1.0-I1-ops-io.md` v1.0（设计基线） |
+| 依据 | RDS v1.0-RC3 评审稿（§5、§6、§9.1，基线暂缓）；`AR-I0.md`、`AR-I1-tensor.md`、`AR-I1-tensor-recheck.md`（历史自检记录，待所有者评审）；`SDD-yatle-v1.0-I1-tensor.md`（评审稿）；`SDD-yatle-v1.0-basic-feature.md`（评审稿）；`SDD-yatle-v1.0-I1-ops-io.md`（评审稿） |
 | 发出人（SE） | Yatle SE |
 | 执行人（Dev） | 项目所有者 |
 | 目标周期 | 自本 WO 发出至 2027-01-28（I1 基线窗口；Tensor 已提前合并，剩余范围可在 Dev 估时确认后前移） |
 | 目标 | 关闭 BUG-001 与 I0 文档遗留；完成 I1 剩余 ops/io/oracle/benchmark 范围，满足 RDS I1 Gate 并提交 `I1-delivery.md` 申请整体验收 |
 
-> 说明（2026-12-27 v1.1）：I1 Tensor 首轮问题 BUG-001～007 已由 PR #2（`ce21832`，merge `4d9cabb`）修复；SE 独立复验通过（`reviews/AR-I1-tensor-recheck.md`），AR-TEN-01～06 全部置“完成”，Tensor 阶段验收关闭。新遗留 OBS-I1-04（`resolve_shape` 在 `{0,INT64_MAX,INT64_MAX}` 的 `view`/`reshape` 仍因非零维乘积溢出误拒，非阻塞边界）需在阶段 1 首个交付中修复并补测试；OBS-I1-05（README 仍写“等待 SE 复验”）由 Dev 下一轮同步。阶段 1 前 Dev 须先反讲 `SDD-yatle-v1.0-I1-ops-io.md` v1.0（设计基线，已签发）；未反讲前不得自行猜测 ops/io 接口语义。
+> 说明（历史记录，已随 2026-12-27 基线暂缓暂停）：原 v1.1 记录称 I1 Tensor 首轮问题 BUG-001～007 由 PR #2（`ce21832`，merge `4d9cabb`）修复、SE 复验通过、AR-TEN-01～06 置“完成”；上述均为暂停前历史自检记录，未经项目所有者本人评审确认，不构成生效验收结论。OBS-I1-04（`resolve_shape` 在 `{0,INT64_MAX,INT64_MAX}` 的 `view`/`reshape` 溢出误拒）与 OBS-I1-05（README 状态同步）作为历史待办保留待所有者评审后决定。`SDD-yatle-v1.0-I1-ops-io.md` 现为设计评审稿（设计基线暂缓），未生效；暂停期间不得开工。
 
 ## 1. 交付范围（本轮承诺 AR）
 
@@ -55,7 +57,8 @@
 - 不裁剪 oracle、gradcheck、单测、CI、保存/加载验证与证据可复现性；flaky 不通过。
 - 设计基线后的接口/语义/范围变更走 CR 或 SE 修订 SDD 并记录。
 
-## 5. 进展记录
+## 5. 进展记录（暂停前历史；当前已暂停）
 
-- **2026-12-27 阶段 0 完成**：PR #2（`fix/i1-tensor-review` → `main`，merge `4d9cabb`；修复提交 `ce21832`）修复 BUG-001～007；SE 干净副本四预设 79/79 通过；独立 oracle venv（torch 2.16.0+cpu）重生成 `backend=torch` 夹具（90 cases）与入库文件逐字节一致；CI run `52129173118`（PR）与 `52129626184`（merge push）两个 job 均 success；`AR-I1-tensor-recheck.md` 出具，AR-TEN-01～06 完成。交付记录 `deliveries/I1-tensor-delivery.md` §6 已记录复验，仍待 Dev 最终确认/署名。
-- **下一步（阶段 1）**：Dev 反讲 `SDD-yatle-v1.0-I1-ops-io.md` v1.0 并发起 `Q-I1-nn`（如有）；随后按交付顺序开始 AR-OP-01（同时修复 OBS-I1-04、关闭 AR-INF-07）→ AR-OP-02/03(relu,sigmoid,tanh) → AR-OP-05 + AR-PERF-01 → AR-OP-06 → AR-IO-01/02/03；完成后提交 `deliveries/I1-delivery.md` 申请 I1 整体验收。
+- **2026-12-27 暂停（项目所有者决定）**：RDS v1.0 基线暂缓；暂停 I1 及后续开发/验收推进，不再新增基线或下发工作令；本 WO 及以下计划/进展均不作为当前有效指令或生效验收结论，待项目所有者本人评审确认基线后再决定。
+- **历史记录（暂停前）**：PR #2（`fix/i1-tensor-review` → `main`，merge `4d9cabb`；修复提交 `ce21832`）修复 BUG-001～007；SE 曾复跑四预设 79/79 通过并记录 `backend=torch` 90 cases 与 CI success；`AR-I1-tensor-recheck.md` 曾出具（现为历史自检记录，未经项目所有者评审确认）。交付记录 `deliveries/I1-tensor-delivery.md` §6 仍待项目所有者确认/署名。
+- **原计划（已暂停，待所有者评审后决定）**：阶段 1 AR-OP-01（含 OBS-I1-04 修复与 AR-INF-07 接入清单复核）→ AR-OP-02/03 → AR-OP-05 + AR-PERF-01 基线 → AR-OP-06 → AR-IO-01/02/03；仅在项目所有者本人评审确认基线并明确恢复/重发工作令后才可执行。

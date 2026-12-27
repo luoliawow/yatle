@@ -1,5 +1,7 @@
 # I0 迭代验收报告
 
+> **基线状态更正（2026-12-27）**：项目所有者本人指出 RDS 尚未经其评审确认、原 BR-001 未经本人签署；按 [BR-001-correction.md](BR-001-correction.md)，v1.0 需求基线暂缓，暂停 I1 及后续开发/验收推进，不再新增基线或下发工作令。本验收报告及其中“通过/完成/RTM 更新”仅为基线暂缓前的 SE 历史自检/工作记录，**不构成生效验收结论**；已合并代码保留为历史，待项目所有者本人评审基线后决定是否确认或重审。原报告内容保留作历史留档。
+
 - 验收对象（commit/tag、交付说明）：I0 提交 `002ea5a`、`a758ce7`（经 PR #1 合并至 `main` `0632666`）；交付记录见 `docs/requirements/deliveries/I0-delivery.md`（SE 补登记，原 Dev 交付说明缺失）
 - 验收日期 / 验收人（SE）：2026-12-27 / Yatle SE
 - 验收依据：`WO-I0.md` v1.0、`SDD-yatle-v1.0-I0.md` v1.0、`SDD-yatle-v1.0-basic-feature.md` v1.0、`docs/architecture.md`、RDS v1.0 对应 SR/AR
@@ -31,7 +33,7 @@
 | OBS-I0-02 | 一般（流程） | AR-INF-08 | I0 交付说明 `docs/requirements/deliveries/I0-delivery.md` 未按 WO-I0/SDD-I0 在交付时提交；SE 已补登记并标明来源待 Dev 确认 | Dev；本轮确认 |
 | OBS-I0-03 | 提示 | AR-INF-03 | SE 仅核对 CI 运行页结论与 workflow 配置，未下载 artifact 日志逐字节比对 | Dev/SE；后续如需可在 GitHub 下载并归档 |
 
-> 未被列为 BUG 的过程项：`WO-I1` 未在 I1 Tensor 实现前签发（SDD-I1-Tensor 已基线）；`CR-001`（basic-feature 范围确认）未正式出文但范围未变更；由 SE 在 I1 工作中补正。
+> 未被列为 BUG 的过程项（历史记录）：`WO-I1` 未在 I1 Tensor 实现前签发（当时原记录称 SDD-I1-Tensor 已基线；现设计基线随需求基线暂缓）；`CR-001`（basic-feature 范围确认）未正式出文但范围未变更；由 SE 在 I1 工作中补正（现因基线暂缓暂停）。
 
 ## 需求与 RTM 更新
 

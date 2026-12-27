@@ -171,14 +171,14 @@ def main() -> None:
     # ---------------- RTM CSV ----------------
     rows: list[list[str]] = []
     for it in irs:
-        rows.append(["IR", it["id"], it["statement"], "RR（见 RDS 2.1）", "初始需求", it["priority"], "—", it["measures"], "v1.0", "分析", "SE"])
+        rows.append(["IR", it["id"], it["statement"], "RR（见 RDS 2.1）", "初始需求", it["priority"], "—", it["measures"], "待所有者评审（基线暂缓）", "分析", "SE"])
     for it in srs:
-        rows.append(["SR", it["id"], it["statement"], "、".join(it["sources"]), it["type"], "高", it["iteration"], it["acceptance"], "v1.0", "分析", "SE（Dev 评审）"])
+        rows.append(["SR", it["id"], it["statement"], "、".join(it["sources"]), it["type"], "高", it["iteration"], it["acceptance"], "待所有者评审（基线暂缓）", "分析", "SE（Dev 评审）"])
     for it in ars:
-        rows.append(["AR", it["id"], it["statement"], "、".join(it["parents"]), "分配需求", "高", it["iteration"], it["evidence"], "v1.0", "分析", "Dev（SE 验收）"])
+        rows.append(["AR", it["id"], it["statement"], "、".join(it["parents"]), "分配需求", "高", it["iteration"], it["evidence"], "待所有者评审（基线暂缓）", "分析", "Dev（SE 验收）"])
 
     with RTM.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")
         writer.writerow(RTM_COLUMNS)
         writer.writerows(rows)
 
@@ -191,7 +191,7 @@ def main() -> None:
     lines: list[str] = []
     lines.append("# YATLE v1.0 需求追溯矩阵（自动生成）")
     lines.append("")
-    lines.append("> 来源：`RDS-yatle-v1.0.md`（v1.0 基线，2026-12-27）。本文件由 `generate_rtm.py` 从 RDS 需求表解析生成，请勿手改父项关系；修改 RDS 后重新运行脚本。状态与基线台账见 `RTM-yatle-v1.0.csv`。")
+    lines.append("> 来源：`RDS-yatle-v1.0.md`（v1.0-RC3，待项目所有者评审；基线暂缓，2026-12-27）。本文件由 `generate_rtm.py` 从 RDS 需求表解析生成，请勿手改父项关系；修改 RDS 后重新运行脚本。状态与基线台账见 `RTM-yatle-v1.0.csv`。基线暂缓期间不得以本矩阵作为已锁定基线约束。")
     lines.append("")
     lines.append("## 1. 覆盖与完整性统计")
     lines.append("")
@@ -204,7 +204,7 @@ def main() -> None:
     lines.append(f"| 有 AR 子项的 SR | {sum(1 for it in srs if sr_children.get(it['id']))}/{len(srs)} |")
     lines.append(f"| 父项有效且可上溯到 IR 的 AR | {len(ars)}/{len(ars)} |")
     lines.append("| IR→SR→AR 孤儿项 | 0（校验通过） |")
-    lines.append("| 当前状态 | 基线为 v1.0（BR-001 通过）；AR-INF-01～08 处于“开发”，其余需求处于“分析” |")
+    lines.append("| 当前状态 | **待项目所有者评审（基线暂缓）**；原 BR-001 未经所有者本人签署，不生效；暂停 I1 及后续开发/验收推进，不再新增基线或工作令；历史实施/自检状态见 RTM（不构成生效验收结论） |")
     lines.append("")
     lines.append("说明：SR 的“来源 IR”与 AR 的“父 SR”是追溯的权威字段；IR 表中的“关键成功度量”仅为示例，不构成完整映射。")
     lines.append("")
