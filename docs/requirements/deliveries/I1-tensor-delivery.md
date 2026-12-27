@@ -19,8 +19,8 @@
 
 ## 2. 测试与对拍结果摘要
 
-- 单元测试：SE 在干净副本执行 `dev-debug`/`dev-release`/`ci`/`asan` 四预设，均 73/73 通过（含 `tests/core/*` 与 `tests/tensor/*`）；重复运行无抖动。
-- Oracle：`tests/tensor/fixtures/tensor_oracle_v1.txt` 共 51 个 case，文件头 `# backend=reference-fallback`；`tools/oracle/gen_tensor_fixtures.py` 在无 torch 时以纯 Python `RefTensor` 参考实现生成期望值；**未安装 PyTorch，未执行 `backend=torch` 路径**。按 RDS/SR-IO-02/SR-TEN-* 要求，oracle 必须由 PyTorch 离线生成；当前证据不满足（BUG-001）。
+- 单元测试：SE 在干净副本执行 `dev-debug`/`dev-release`/`ci`/`asan` 四预设，均 73/73 通过（含 `tests/core/*` 与 `tests/tensor/*`）；重复运行无抖动。（以上为首轮记录；2026-12-27 检视修复后四预设 79/79，见 §5）
+- Oracle：`tests/tensor/fixtures/tensor_oracle_v1.txt` 共 51 个 case，文件头 `# backend=reference-fallback`；`tools/oracle/gen_tensor_fixtures.py` 在无 torch 时以纯 Python `RefTensor` 参考实现生成期望值；**未安装 PyTorch，未执行 `backend=torch` 路径**。按 RDS/SR-IO-02/SR-TEN-* 要求，oracle 必须由 PyTorch 离线生成；当前证据不满足（BUG-001）。（以上为首轮记录；修复后在独立 venv 重生成 `backend=torch` 90 cases，见 §5）
 - Gradcheck：I1 Tensor 不涉及可微算子，未要求。
 - Sanitizer：ASan+UBSan 73/73 通过。
 - 基准：I1 Tensor 不含 matmul 基线（属 AR-PERF-01，I1 剩余范围）。
@@ -29,7 +29,7 @@
 ## 3. 设计说明与偏差
 
 - 关键设计取舍记录在 `docs/notes/i1-tensor-semantics.md`：`Shape` 为 `std::vector<int64_t>`；`Tensor` 为共享 `TensorImpl` 的值语义句柄；`to` 同 dtype 共享句柄，跨 dtype 保留 dense 非重叠布局 strides；`copy_` 对 Storage 字节区间重叠采用临时连续拷贝；`slice` 仅支持正 step；repr 阈值 64、`{:.6g}`。
-- 偏差：`docs/notes/i1-tensor-semantics.md` §7 明确本轮夹具由 reference-fallback 生成、待 PyTorch 复核，但该证据不能满足 AR 验收准则，已登记 BUG-001。
+- 偏差：`docs/notes/i1-tensor-semantics.md` §7 首轮记录为 reference-fallback，已登记 BUG-001；修复后 §7 更新为 `backend=torch` 90 cases，浮点→整数边界值与 PyTorch 的已知偏差见 §3/§5。
 
 ## 4. 问题、风险与需要 SE 决策的事项
 
@@ -39,7 +39,7 @@
 - 流程：I1 Tensor 实现前未签发 WO-I1；SDD-I1-Tensor 已按 v1.0 基线执行。SE 已补发 `WO-I1.md` 覆盖 I1 全量与剩余范围。
 - 未完成项：I1 其余 AR（AR-INF-07、AR-OP-01/02/03[relu/sigmoid/tanh]/05/06、AR-IO-01/02/03、AR-PERF-01）尚未交付。
 
-## 5. 2026-12-27 SE 检视修复记录（提交 `ce21832`，待 SE 复验）
+## 5. 2026-12-27 SE 检视修复记录（提交 `ce21832` / 记录 `d462d48`，待 SE 复验）
 
 - 修复范围：`AR-I1-tensor.md` 中 BUG-001～007 与 OBS-I1-01/OBS-I1-02（未改动 RDS/RTM/TRACE/SDD/AR 评审记录；AR-TEN-01/03/04/05 状态仍待 SE 复验后更新）。
 - BUG-001/004（oracle）：在仓库外独立 venv 安装 CPU `torch 2.16.0+cpu`，运行 `tools/oracle/gen_tensor_fixtures.py` 重生成 `tests/tensor/fixtures/tensor_oracle_v1.txt`，文件头 `# backend=torch`，case 51→90；新增 empty/rand/randn/from_blob/from_vector/item、0 维/空视图组合、F64→F32 溢出、I64→I32 回绕等 oracle；`test_oracle.cpp` 强制校验 `backend=torch` 来源头，拒绝 reference-fallback。
@@ -50,5 +50,6 @@
 - BUG-007（错误上下文）：Storage 非法 dtype 输出 `Unknown(<数值>)`；`convert_scalar_to_dtype` 增加 shape/device/op 上下文；补 Storage/views/conversion 错误矩阵断言。
 - 已知偏差：浮点→整数 NaN/±Inf/有限越界，本机 PyTorch 返回目标最小值（平台相关），yatle 保留确定性截断/饱和/NaN→0；已记录于 `docs/notes/i1-tensor-semantics.md` §3，且不放入 PyTorch oracle，由单测固定。
 - 本地验证：`dev-debug`/`dev-release`/`ci`/`asan` 四预设均 **79/79 通过**（ASan+UBSan 含新增溢出转换用例）；`yatle_probe` 退出码 0；基准冒烟退出码 0；oracle 脚本在无 torch 的默认 Python 下拒绝生成（退出码 2），独立 venv 下生成 `backend=torch`。
-- 文档同步：README/environment/architecture/dtype-promotion/i1-tensor-semantics/devlog-0001（历史说明）+ devlog-0002 已更新；CI 记录见 GitHub Actions 对应 `main` 修复提交运行记录（待推送后核对/补充）。
+- 文档同步：README/environment/architecture/dtype-promotion/i1-tensor-semantics/devlog-0001（历史说明）+ devlog-0002 已更新。
+- CI：`main` 提交 `d462d48`（含修复提交 `ce21832`）run `52127658146` 两个 job 均 completed/success（Linux GCC16 Debug/Release + probe；Linux GCC16 ASan+UBSan）：<https://github.com/luoliawow/yatle/actions/runs/52127658146>；工作流仍未安装/依赖 PyTorch。
 - 遗留（非阻塞，SUGG-01）：`tensor.hpp` 暴露 `internal::TensorImpl` 前向声明/shared_ptr、`full/fill_/arange` 宽类型静默截断、`repr` 高 rank 递归；已在 `docs/architecture.md` 记录，后续迭代评估。

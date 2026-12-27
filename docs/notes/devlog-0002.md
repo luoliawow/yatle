@@ -53,4 +53,4 @@
 - `./build/dev-debug/yatle_probe`：退出码 0。
 - `./build/dev-release/yatle_bench_smoke --benchmark_min_time=0.01s`：退出码 0（仅冒烟）。
 - Oracle 重生成：`/tmp/opencode/oracle-venv/bin/python tools/oracle/gen_tensor_fixtures.py` → `wrote ... using torch backend`，90 cases，文件头 `# backend=torch`。
-- CI 与复验申请状态：见后续推送提交/PR 的 GitHub Actions 运行记录与 `deliveries/I1-tensor-delivery.md` 更新。
+- CI：`main` 提交 `d462d48`（含修复提交 `ce21832`）run `52127658146` 两个 job 均 completed/success：<https://github.com/luoliawow/yatle/actions/runs/52127658146>；后续复验申请与 SE 验收状态见 `deliveries/I1-tensor-delivery.md` 与 `reviews/AR-I1-tensor.md`（待 SE 更新 RTM/复审）。
