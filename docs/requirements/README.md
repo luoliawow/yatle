@@ -1,7 +1,7 @@
 # YATLE v1.0 需求管理工件索引
 
 > 产品命名：**yatle**（YATLE — Yet Another Tensor Learning Engine；自指读法 *YATLE's a Tensor Learning Engine*），C++ 命名空间 **`ytl`**；决策见 [ADR-0000](../adr/ADR-0000-product-name.md)。
-> 当前阶段：**RDS v1.0 已基线（BR-001 通过，2026-12-27）**；I0 已验收（AR-INF-01～06、08 完成；AR-INF-07 跨入 I1）；I1 Tensor 经 PR #2 修复并复验通过（AR-TEN-01～06 全部完成，BUG-001～007 关闭）；`WO-I1` v1.1 执行中，I1 剩余 ops/io/bench 按 `SDD-yatle-v1.0-I1-ops-io.md` v1.0 推进。
+> 当前阶段：**RDS v1.0 已基线（项目所有者本人审阅确认“OK，可以按原计划进行”，2026-12-27，经所有者代理转达；记录见 `reviews/BR-002.md`）**；I0 已验收（AR-INF-01～06、08 完成；AR-INF-07 跨入 I1）；I1 Tensor 经 PR #2 修复并复验通过（AR-TEN-01～06 全部完成，BUG-001～007 关闭）；`WO-I1` v1.1 执行中，阶段 1 恢复推进（AR-OP-01 含 OBS-I1-04/05 修复），I1 剩余 ops/io/bench 按 `SDD-yatle-v1.0-I1-ops-io.md` v1.0 推进。原 `BR-001.md` 中“Dev ✓”非项目所有者本人签署，仅作历史过程记录；所有者确认以 `BR-002.md` 为准。
 > 角色：SE 负责需求基线、设计基线与验收；Dev（项目所有者）负责实现与证据。
 
 | 工件 | 用途 | 当前状态 / 下一步 |
@@ -12,7 +12,8 @@
 | [generate_rtm.py](generate_rtm.py) | 从 RDS 需求表校验并生成 TRACE/RTM | 修改 RDS 后运行：`python generate_rtm.py`（注意保留人工列） |
 | [work-orders/WO-I0.md](work-orders/WO-I0.md) | 迭代 0 工作令：准备与工具链（AR-INF-01～08） | 已完成验收（见 `AR-I0.md`） |
 | [work-orders/WO-I1.md](work-orders/WO-I1.md) | 迭代 1 工作令：Tensor 复验 + I1 剩余 ops/io/oracle/bench | **v1.1 执行中**（阶段 0 完成） |
-| [reviews/BR-001.md](reviews/BR-001.md) | BR-001 基线评审记录与 Q-BR 答复 | 已关闭：评审通过，基线 v1.0 |
+| [reviews/BR-001.md](reviews/BR-001.md) | BR-001 原基线评审记录与 Q-BR 答复 | 历史过程记录；“Dev ✓”非所有者本人签署，不作签署凭证；内容随原计划由 BR-002 承接 |
+| [reviews/BR-002.md](reviews/BR-002.md) | 项目所有者基线确认记录（RDS v1.0 恢复） | 所有者本人审阅并确认“OK，可以按原计划进行”（2026-12-27，经代理转达）；恢复 v1.0 基线与 WO-I1 阶段 1；PR #4 已关闭未合并 |
 | [reviews/AR-I0.md](reviews/AR-I0.md) | I0 验收报告（含 AR-INF-01～08 结论与 OBS） | 已出具：7 项通过/完成，AR-INF-07 跨 I1 |
 | [reviews/AR-I1-tensor.md](reviews/AR-I1-tensor.md) | I1 Tensor 阶段首轮验收报告（AR-TEN-01～06） | 历史记录：AR-TEN-02/06 通过；01/03/04/05 不通过（BUG-001～007） |
 | [reviews/AR-I1-tensor-recheck.md](reviews/AR-I1-tensor-recheck.md) | I1 Tensor 阶段复验报告（PR #2，BUG-001～007） | 已出具：BUG-001～007 关闭，AR-TEN-01～06 全部通过；OBS-I1-04/05 非阻塞 |
