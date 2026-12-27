@@ -15,6 +15,7 @@ docs/requirements/SE-INIT-MEMORY.md
 docs/requirements/DEV-ASSOC-INIT-MEMORY.md
 
 # Editor / OS files
+.clice/
 .DS_Store
 *:Zone.Identifier
 *.swp

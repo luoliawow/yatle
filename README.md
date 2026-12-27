@@ -68,6 +68,7 @@ ctest --preset ci
 | `YATLE_ENABLE_EXPANSION_STATEMENTS` | OFF | 实验性展开语句 |
 | `YATLE_BUILD_TESTS` | ON | 构建 GoogleTest/CTest 测试 |
 | `YATLE_BUILD_BENCHMARKS` | ON | 构建 Google Benchmark 冒烟 |
+| `YATLE_BUILD_EXAMPLES` | OFF | 示例（I0 仅占位） |
 | `YATLE_BUILD_PROBE` | ON | 构建 `yatle_probe` |
 
 四个实验开关相互独立且默认关闭；核心库与验收测试不依赖实验特性；全关配置必须可构建并通过测试。
@@ -93,7 +94,7 @@ docs/                        需求、设计、ADR、环境与笔记
 |---|---|
 | [docs/requirements/RDS-yatle-v1.0.md](docs/requirements/RDS-yatle-v1.0.md) | v1.0 需求基线（IR/SR/AR） |
 | [docs/design/SDD-yatle-v1.0-I0.md](docs/design/SDD-yatle-v1.0-I0.md) | I0 设计基线 |
-| [docs/design/SDD-yatle-v1.0-basic-feature-DRAFT.md](docs/design/SDD-yatle-v1.0-basic-feature-DRAFT.md) | 底层公共框架 + 环境同批交付 SDD 草案 |
+| [docs/design/SDD-yatle-v1.0-basic-feature.md](docs/design/SDD-yatle-v1.0-basic-feature.md) | 底层公共框架 + 环境同批交付 SDD（v1.0 设计基线） |
 | [docs/requirements/work-orders/WO-I0.md](docs/requirements/work-orders/WO-I0.md) | I0 工作令 |
 | [docs/environment.md](docs/environment.md) | 实测环境记录 |
 | [docs/architecture.md](docs/architecture.md) | 架构、分层与依赖规则 |

@@ -50,7 +50,7 @@
 
 ## 4. 关键决策与待确认
 
-- 基础功能范围按 SE 指示限定为底层公共框架（`dtype/storage/error/log/rng`）；`SDD-yatle-v1.0-basic-feature-DRAFT.md` 已按此重写为 v0.2 草案。
+- 基础功能范围按 SE 指示限定为底层公共框架（`dtype/storage/error/log/rng`）；`SDD-yatle-v1.0-basic-feature.md` 已按此重写并经 SE 确认进入 v1.0 设计基线。
 - 测试/基准依赖采用系统包（gtest 1.18.0 / benchmark 1.10.0），已记录于 `docs/environment.md` 与 ADR-0001。
 - 待 Dev/SE 确认：CR-001 范围与迭代归属、`AR-TEN-01/02` 是否提前验收、CI 载体可用性、系统包 vs FetchContent。
 - 下一步：Dev 在远端/容器工具可用后运行 CI 并补日志；SE 审计验收后更新 RTM 与签发下一工作令。

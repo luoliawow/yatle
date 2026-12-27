@@ -24,7 +24,7 @@ C++26 标准库（+ 默认关闭的可选实验特性）
 ```
 
 - I0 实际落地的模块：`core/error`、`core/log`、`core/rng`、`core/dtype`、`core/storage`，以及探针、测试、基准与构建/CI 基础设施。
-- 基础功能设计草案见 `docs/design/SDD-yatle-v1.0-basic-feature-DRAFT.md`；正式范围以 CR/WO 为准。
+- 基础功能设计基线见 `docs/design/SDD-yatle-v1.0-basic-feature.md`；正式范围以 RDS/CR/WO 为准。
 - Tensor、ops、autograd、nn 等自 I1 起按 RDS/WO 交付，不得在 I0 提前写入核心库。
 
 ## 2. 目录与头文件边界
