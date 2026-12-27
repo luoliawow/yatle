@@ -2,9 +2,9 @@
 
 - 提交范围（commit/tag）：PR #1（`dev/i1-tensor` → `main`）merge commit `0632666ec17deb43ed785bcb2136eada61e4abb2`；PR head `37e57d555df2a17428770f1b2bd8ac61bbde2391`；实现提交 `62ef9e7`（AR-TEN-01..06）、`37e57d5`（极端 stride/copy_ 别名/UBSan 门禁加固）
 - 迭代目标与承诺 AR：迭代 I1 的 Tensor 模块 AR-TEN-01～AR-TEN-06（SDD `YATLE-SDD-I1-TEN-001` v1.0）
-- 环境（实测）：WSL2 Arch Linux x86_64；`g++ 16.2.1 20260810`；CMake `4.5.2`；Ninja `1.13.2`；Python `3.14.10`；Git `2.98.0`；PyTorch **未安装**（oracle venv 未建立）
-- CI：PR #1 run `52117553959` 两个 job 均 completed/success：<https://github.com/luoliawow/yatle/actions/runs/52117553959>
-- 登记说明：本文件由 SE 依据 Dev（Yatle Dev Assoc.）2026-12-27 交接与仓库/CI 实测证据补登记；原正式交付说明未在合并前提交。**待 Dev 确认/更正**。
+- 环境（实测）：WSL2 Arch Linux x86_64；`g++ 16.2.1 20260810`；CMake `4.5.2`；Ninja `1.13.2`；Python `3.14.10`；Git `2.98.0`；CI 未安装 PyTorch；本地独立 oracle venv（仓库外 `/tmp/opencode/oracle-venv`）安装 `torch 2.16.0+cpu`
+- CI：PR #1 run `52117553959` 两个 job 均 completed/success：<https://github.com/luoliawow/yatle/actions/runs/52117553959>；2026-12-27 检视修复后的提交/CI 记录见 §5
+- 登记说明：本文件由 SE 依据 Dev（Yatle Dev Assoc.）2026-12-27 交接与仓库/CI 实测证据补登记；原正式交付说明未在合并前提交。Dev Assoc. 已校对并按 `AR-I1-tensor.md` 补充 §5 修复记录（提交 `ce21832`），**最终待 Dev 确认/署名**。
 
 ## 1. 逐 AR 交付情况
 
@@ -38,3 +38,17 @@
 - OBS-I0-01：README/environment/devlog 等文档未同步 Tensor 交付与 CI 成功状态。
 - 流程：I1 Tensor 实现前未签发 WO-I1；SDD-I1-Tensor 已按 v1.0 基线执行。SE 已补发 `WO-I1.md` 覆盖 I1 全量与剩余范围。
 - 未完成项：I1 其余 AR（AR-INF-07、AR-OP-01/02/03[relu/sigmoid/tanh]/05/06、AR-IO-01/02/03、AR-PERF-01）尚未交付。
+
+## 5. 2026-12-27 SE 检视修复记录（提交 `ce21832`，待 SE 复验）
+
+- 修复范围：`AR-I1-tensor.md` 中 BUG-001～007 与 OBS-I1-01/OBS-I1-02（未改动 RDS/RTM/TRACE/SDD/AR 评审记录；AR-TEN-01/03/04/05 状态仍待 SE 复验后更新）。
+- BUG-001/004（oracle）：在仓库外独立 venv 安装 CPU `torch 2.16.0+cpu`，运行 `tools/oracle/gen_tensor_fixtures.py` 重生成 `tests/tensor/fixtures/tensor_oracle_v1.txt`，文件头 `# backend=torch`，case 51→90；新增 empty/rand/randn/from_blob/from_vector/item、0 维/空视图组合、F64→F32 溢出、I64→I32 回绕等 oracle；`test_oracle.cpp` 强制校验 `backend=torch` 来源头，拒绝 reference-fallback。
+- BUG-002（空张量视图）：`validate_impl` 允许空张量视图任意非负 `storage_offset`；`data_ptr()` 对空张量返回 `nullptr`；`narrow`/`slice` 空结果 offset 饱和；补非零 start/offset、转置后空视图单测与 oracle。
+- BUG-003（浮点转换 UB）：`convert_scalar` 对浮点→窄浮点显式处理 NaN/±Inf/有限越界（映射 ±Inf，可表示范围才 `static_cast`），补 `test_dtype_dispatch.cpp`/`test_conversion.cpp`/oracle。
+- BUG-005（promote）：`promote` 对非法 DType 抛 `DTypeError`（op=`promote`，含数值），补 core/tensor 单测。
+- BUG-006（stride 溢出）：空张量连续 strides 饱和到 `INT64_MAX`（`{0,INT64_MAX,INT64_MAX}`→`{INT64_MAX,INT64_MAX,1}`），`slice` 结果 size≤1/`narrow` 空结果/`unsqueeze` 空张量使用饱和算术；补边界单测。
+- BUG-007（错误上下文）：Storage 非法 dtype 输出 `Unknown(<数值>)`；`convert_scalar_to_dtype` 增加 shape/device/op 上下文；补 Storage/views/conversion 错误矩阵断言。
+- 已知偏差：浮点→整数 NaN/±Inf/有限越界，本机 PyTorch 返回目标最小值（平台相关），yatle 保留确定性截断/饱和/NaN→0；已记录于 `docs/notes/i1-tensor-semantics.md` §3，且不放入 PyTorch oracle，由单测固定。
+- 本地验证：`dev-debug`/`dev-release`/`ci`/`asan` 四预设均 **79/79 通过**（ASan+UBSan 含新增溢出转换用例）；`yatle_probe` 退出码 0；基准冒烟退出码 0；oracle 脚本在无 torch 的默认 Python 下拒绝生成（退出码 2），独立 venv 下生成 `backend=torch`。
+- 文档同步：README/environment/architecture/dtype-promotion/i1-tensor-semantics/devlog-0001（历史说明）+ devlog-0002 已更新；CI 记录见 GitHub Actions 对应 `main` 修复提交运行记录（待推送后核对/补充）。
+- 遗留（非阻塞，SUGG-01）：`tensor.hpp` 暴露 `internal::TensorImpl` 前向声明/shared_ptr、`full/fill_/arange` 宽类型静默截断、`repr` 高 rank 递归；已在 `docs/architecture.md` 记录，后续迭代评估。
