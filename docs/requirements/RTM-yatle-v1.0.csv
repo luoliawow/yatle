@@ -3,22 +3,22 @@ IR,IR-01,通过从零实现张量、自动微分、神经网络层与优化器�
 IR,IR-02,常用 Tensor/autograd/nn/optimizer 行为与 PyTorch 保持一致，并能以 PyTorch 为基准自动验证正确性。,RR（见 RDS 2.1）,初始需求,高,—,SR-TEN-01、SR-TEN-02、SR-OP-01、SR-OP-02、SR-AG-02、SR-NN-05、SR-IO-02,v1.0,分析,SE
 IR,IR-03,能独立完成 MNIST MLP、MNIST CNN、字符级 tiny GPT 的训练、评估、保存/加载与推理/生成。,RR（见 RDS 2.1）,初始需求,高,—,SR-EX-01、SR-EX-02、SR-EX-03、SR-NN-01、SR-NN-07,v1.0,分析,SE
 IR,IR-04,能用基准与 profile 定位性能瓶颈，并在关键路径上取得可量化的加速，而不是凭感觉优化。,RR（见 RDS 2.1）,初始需求,高,—,SR-PERF-01、SR-PERF-02,v1.0,分析,SE
-IR,IR-05,在真实框架中学习和使用 C++26/现代 C++ 特性，对实验性特性有可控的采用与回退策略。,RR（见 RDS 2.1）,初始需求,高,—,SR-SYS-01、SR-SYS-02,v1.0,开发,SE
+IR,IR-05,在真实框架中学习和使用 C++26/现代 C++ 特性，对实验性特性有可控的采用与回退策略。,RR（见 RDS 2.1）,初始需求,高,—,SR-SYS-01、SR-SYS-02,v1.0,完成,SE
 IR,IR-06,项目具备可靠的工程质量：测试、CI、sanitizer、清晰错误信息、文档与可维护的代码结构。,RR（见 RDS 2.1）,初始需求,高,—,SR-SYS-03、SR-SYS-04、SR-SYS-05、SR-SYS-06,v1.0,分析,SE
 IR,IR-07,能在 WSL2 Arch Linux 上按文档从零复现构建、测试与运行，不依赖隐藏的手工步骤。,RR（见 RDS 2.1）,初始需求,高,—,SR-SYS-01、SR-SYS-07,v1.0,分析,SE
 IR,IR-08,模型权重/state_dict 能与 PyTorch 生态互通（safetensors），便于加载参考权重、对拍与展示。,RR（见 RDS 2.1）,初始需求,高,—,SR-IO-01、SR-IO-02、SR-NN-01,v1.0,分析,SE
 IR,IR-09,架构为后续扩展（CUDA 后端、Python 绑定、高阶自动微分等）留出清晰路径，核心不因扩展推倒重来。,RR（见 RDS 2.1）,初始需求,高,—,SR-SYS-02、SR-SYS-05,v1.0,开发,SE
 IR,IR-10,按 SE 定义的可验收需求分迭代交付，过程、结果与决策可追踪，能沉淀为公开仓库、技术文章与作品集。,RR（见 RDS 2.1）,初始需求,高,—,SR-SYS-06、SR-EX-01、SR-EX-02、SR-EX-03,v1.0,分析,SE
-SR,SR-SYS-01,系统应能在 WSL2 Arch Linux 上以 GCC 16.x、CMake、Ninja 完成 Debug、Release、ASan 构建，并通过仓库预设与 README 从干净环境复现；PyTorch 仅作离线 oracle 工具链依赖，不进入运行时与 CI。,IR-05、IR-07,约束,高,I0,干净环境按 README 可构建且 ctest 通过；CI（Linux GCC16）通过；README 列出 Arch 安装与版本检查命令,v1.0,开发,SE（Dev 评审）
-SR,SR-SYS-02,核心库与 v1.0 验收测试只依赖 GCC 16 已验证的 C++26 能力；反射、契约、std::simd、展开语句须为独立可关闭的实验开关，全部关闭时核心库仍可构建并通过验收。,IR-05、IR-09,约束/可维护性,高,I0–I1,全实验开关关闭配置构建并通过测试；特性探针矩阵与 ADR 入库；CI 覆盖默认配置,v1.0,开发,SE（Dev 评审）
-SR,SR-SYS-03,对非法 shape、dtype、device、参数取值等用户错误，系统应抛出可区分的异常并给出包含算子与形状/dtype 上下文的可定位消息；I/O 解析错误应可恢复返回；不得静默越界或崩溃。,IR-06,功能/可靠性,高,I0 起持续,错误用例矩阵通过；消息含关键上下文；ASan/UBSan 无告警,v1.0,分析,SE（Dev 评审）
+SR,SR-SYS-01,系统应能在 WSL2 Arch Linux 上以 GCC 16.x、CMake、Ninja 完成 Debug、Release、ASan 构建，并通过仓库预设与 README 从干净环境复现；PyTorch 仅作离线 oracle 工具链依赖，不进入运行时与 CI。,IR-05、IR-07,约束,高,I0,干净环境按 README 可构建且 ctest 通过；CI（Linux GCC16）通过；README 列出 Arch 安装与版本检查命令,v1.0,完成,SE（Dev 评审）
+SR,SR-SYS-02,核心库与 v1.0 验收测试只依赖 GCC 16 已验证的 C++26 能力；反射、契约、std::simd、展开语句须为独立可关闭的实验开关，全部关闭时核心库仍可构建并通过验收。,IR-05、IR-09,约束/可维护性,高,I0–I1,全实验开关关闭配置构建并通过测试；特性探针矩阵与 ADR 入库；CI 覆盖默认配置,v1.0,完成,SE（Dev 评审）
+SR,SR-SYS-03,对非法 shape、dtype、device、参数取值等用户错误，系统应抛出可区分的异常并给出包含算子与形状/dtype 上下文的可定位消息；I/O 解析错误应可恢复返回；不得静默越界或崩溃。,IR-06,功能/可靠性,高,I0 起持续,错误用例矩阵通过；消息含关键上下文；ASan/UBSan 无告警,v1.0,完成,SE（Dev 评审）
 SR,SR-SYS-04,所有已交付需求应有可自动运行的单元测试或验收测试并统一由 CTest 运行；CI 应覆盖 Linux GCC16 构建与测试以及 ASan+UBSan 任务，且 CI 不依赖 PyTorch。,IR-06,可测试性,高,I0 起持续,CI 全部通过；AR 与测试/证据映射完整；ASan/UBSan 任务通过,v1.0,分析,SE（Dev 评审）
 SR,SR-SYS-05,代码应按 core→tensor→ops/autograd→nn/optim/data/io 的依赖方向组织，公共 API 与实现分离且无循环依赖；新增算子、数据类型、设备后端应有约定路径与接入清单。,IR-06、IR-09,可维护性/可扩展性,高,I0–I1,架构评审通过；头文件依赖检查无环；接入清单文档存在并被至少一个算子实践,v1.0,开发,SE（Dev 评审）
 SR,SR-SYS-06,项目应提供并维护 README、构建/使用说明、架构说明、算子清单、与 PyTorch 的已知偏差、ADR、devlog、benchmark 报告及至少 3 篇教程。,IR-01、IR-06、IR-10,可维护性/可移植性,高,I0 起持续，I7 完成,文档评审清单全部通过；教程含可运行片段；已知偏差有对应测试或说明,v1.0,分析,SE（Dev 评审）
 SR,SR-SYS-07,给定相同种子、构建与输入，CPU 上的随机序列、训练初始化与数据顺序应可复现；基准报告应记录编译器、编译选项、环境与线程配置。,IR-07,可靠性,高,I0、I4,同种子重复运行结果一致；RNG 状态保存/恢复通过；基准报告含环境信息,v1.0,分析,SE（Dev 评审）
-SR,SR-TEN-01,系统应支持 F32、F64、I64、I32、Bool 五种 dtype 的张量创建、存储、显式转换与销毁；对未支持的 dtype 组合应给出明确错误；隐式提升规则应文档化并被测试覆盖。,IR-02,功能,高,I1,各 dtype 创建/转换/拷贝 oracle 通过；不支持组合抛 DTypeError；提升规则表入文档,v1.0,分析,SE（Dev 评审）
-SR,SR-TEN-02,系统应支持 0 维张量与任意 stride 视图（view/reshape、transpose/permute、squeeze/unsqueeze、expand、narrow/slice、contiguous/clone），视图别名与存储偏移语义应与 PyTorch 一致，生命周期与内存对齐安全。,IR-02,功能/可靠性,高,I1,视图类 oracle 通过（数值、别名、非连续、0 维）；非法 reshape/越界切片报错；ASan 无告警,v1.0,分析,SE（Dev 评审）
-SR,SR-TEN-03,系统应提供 zeros、ones、full、empty、arange、rand、randn、from_blob、from_vector 等创建接口以及 item、copy_、clone 等转换/拷贝接口，数值与 dtype 转换语义对齐 PyTorch。,IR-02,功能,高,I1,工厂与转换 oracle 通过；item 规则与错误场景测试通过,v1.0,分析,SE（Dev 评审）
+SR,SR-TEN-01,系统应支持 F32、F64、I64、I32、Bool 五种 dtype 的张量创建、存储、显式转换与销毁；对未支持的 dtype 组合应给出明确错误；隐式提升规则应文档化并被测试覆盖。,IR-02,功能,高,I1,各 dtype 创建/转换/拷贝 oracle 通过；不支持组合抛 DTypeError；提升规则表入文档,v1.0,开发,SE（Dev 评审）
+SR,SR-TEN-02,系统应支持 0 维张量与任意 stride 视图（view/reshape、transpose/permute、squeeze/unsqueeze、expand、narrow/slice、contiguous/clone），视图别名与存储偏移语义应与 PyTorch 一致，生命周期与内存对齐安全。,IR-02,功能/可靠性,高,I1,视图类 oracle 通过（数值、别名、非连续、0 维）；非法 reshape/越界切片报错；ASan 无告警,v1.0,开发,SE（Dev 评审）
+SR,SR-TEN-03,系统应提供 zeros、ones、full、empty、arange、rand、randn、from_blob、from_vector 等创建接口以及 item、copy_、clone 等转换/拷贝接口，数值与 dtype 转换语义对齐 PyTorch。,IR-02,功能,高,I1,工厂与转换 oracle 通过；item 规则与错误场景测试通过,v1.0,开发,SE（Dev 评审）
 SR,SR-TEN-04,系统应支持 select、基本切片以及 index_select/gather，用于标签选择与嵌入查找；非法索引应报错而非越界访问。,IR-02、IR-03,功能,高,I1–I2,合法索引/切片 oracle 通过；越界与错误 dtype 索引测试通过,v1.0,分析,SE（Dev 评审）
 SR,SR-OP-01,系统应支持逐元素一元与二元运算（+、-、*、/、neg、pow、exp、log、sqrt、abs 等）及标量重载，并完整实现 PyTorch 广播规则，支持非连续与 0 维输入。,IR-02,功能,高,I1,前向 oracle 通过（随机 shape 含广播、非连续、0 维）；错误用例通过,v1.0,分析,SE（Dev 评审）
 SR,SR-OP-02,系统应实现与 PyTorch 语义一致的 matmul（1D、2D、批量广播），并在迭代 I4 优化后保持结果正确与确定性。,IR-02、IR-04,功能/性能,高,I1、I2、I4,各形态 oracle 通过；I4 优化后回归通过且相对基线 ≥5×,v1.0,分析,SE（Dev 评审）
@@ -47,20 +47,20 @@ SR,SR-PERF-02,1024³ F32 matmul 相对初始 naive 基线（同编译器与编�
 SR,SR-EX-01,系统应提供 MNIST MLP 示例：可复现训练并在测试集达到 ≥97% 准确率；保存后在独立进程加载，准确率一致。,IR-03、IR-10,功能,高,I3,示例脚本运行成功；测试报告记录 ≥97%；独立进程加载准确率一致；训练耗时入库,v1.0,分析,SE（Dev 评审）
 SR,SR-EX-02,系统应提供 MNIST CNN 示例：测试集准确率 ≥99%，训练、评估、保存加载流程完整。,IR-03、IR-10,功能,高,I5,示例运行成功；测试报告 ≥99%；保存加载通过,v1.0,分析,SE（Dev 评审）
 SR,SR-EX-03,系统应提供字符级 tiny GPT 示例：Attention/TransformerBlock 可与 PyTorch 固定权重对拍；单个固定批次可过拟合；训练与验证 loss 曲线下降；可采样生成文本。,IR-03、IR-10,功能,高,I6,logits/梯度对拍通过；过拟合阈值达成；曲线与样本入库；采样脚本可复现,v1.0,分析,SE（Dev 评审）
-AR,AR-INF-01,构建系统应提供 CMake 工程与预设 dev-debug、dev-release、asan、ci，定义库、测试、示例、基准 target；启用 `-std=c++26` 与约定警告（`-Wall -Wextra -Wpedantic -Werror`），默认禁用 `-ffast-math`；提供一键构建与测试命令。,SR-SYS-01,分配需求,高,I0,WSL Arch 与 CI 均可从干净状态构建；`ctest` 通过；README 构建命令可复制执行并附实测环境版本,v1.0,开发,Dev（SE 验收）
-AR,AR-INF-02,应提供 C++26 特性探针 `yatle_probe`，实测并记录 expected/print/span/mdspan/submdspan/simd/inplace_vector/function_ref/copyable_function/philox_engine/反射/契约/展开语句/std::execution 的可用性；以独立编译开关隔离反射、契约、std::simd、展开语句，任一关闭均不影响核心构建。,SR-SYS-01、SR-SYS-02,分配需求,高,I0,探针结果写入 `docs/cpp26-support.md`；ADR-0001（工具链）与 ADR-0002（特性策略）入库；全实验开关关闭配置构建并通过测试,v1.0,开发,Dev（SE 验收）
-AR,AR-INF-03,应接入 GoogleTest、CTest 与 Google Benchmark，并配置 CI：Linux GCC16 容器执行 Debug/Release 构建与测试，独立任务执行 ASan+UBSan；CI 不安装 PyTorch。,SR-SYS-04,分配需求,高,I0,本地 `ctest` 通过；CI 配置入库并成功运行；构建与测试日志可下载；示例单测可被 CTest 发现,v1.0,开发,Dev（SE 验收）
-AR,AR-INF-04,`core/error` 应提供异常层级（Error、ShapeError、DTypeError、DeviceError、IOError、IndexError 等）、内部检查宏与统一格式化；可恢复的 I/O 解析错误使用 `std::expected` 返回。,SR-SYS-03,分配需求,高,I0,错误类型与消息格式单测通过；非法输入不崩溃；异常消息包含算子与 shape/dtype 上下文；I/O 错误返回路径测试通过,v1.0,开发,Dev（SE 验收）
-AR,AR-INF-05,`core/log` 应提供基于 `std::print`/`std::format` 的分级日志（error/warn/info/debug）并支持编译期关闭 debug，不引入重量级日志依赖。,SR-SYS-03,分配需求,高,I0,日志示例/单测通过；Release 构建无调试输出；运行时无第三方依赖,v1.0,开发,Dev（SE 验收）
-AR,AR-INF-06,`core/rng` 应提供 `manual_seed`、全局生成器封装、均匀/正态采样与状态保存/恢复；Tensor rand/randn、初始化、dropout 与 DataLoader shuffle 统一使用它。,SR-SYS-07、SR-NN-06,分配需求,高,I0,同种子同序列、异种子不同序列、状态恢复后续序列一致；ADR 记录“不要求与 PyTorch RNG 逐位一致”,v1.0,开发,Dev（SE 验收）
+AR,AR-INF-01,构建系统应提供 CMake 工程与预设 dev-debug、dev-release、asan、ci，定义库、测试、示例、基准 target；启用 `-std=c++26` 与约定警告（`-Wall -Wextra -Wpedantic -Werror`），默认禁用 `-ffast-math`；提供一键构建与测试命令。,SR-SYS-01,分配需求,高,I0,WSL Arch 与 CI 均可从干净状态构建；`ctest` 通过；README 构建命令可复制执行并附实测环境版本,v1.0,完成,Dev（SE 验收）
+AR,AR-INF-02,应提供 C++26 特性探针 `yatle_probe`，实测并记录 expected/print/span/mdspan/submdspan/simd/inplace_vector/function_ref/copyable_function/philox_engine/反射/契约/展开语句/std::execution 的可用性；以独立编译开关隔离反射、契约、std::simd、展开语句，任一关闭均不影响核心构建。,SR-SYS-01、SR-SYS-02,分配需求,高,I0,探针结果写入 `docs/cpp26-support.md`；ADR-0001（工具链）与 ADR-0002（特性策略）入库；全实验开关关闭配置构建并通过测试,v1.0,完成,Dev（SE 验收）
+AR,AR-INF-03,应接入 GoogleTest、CTest 与 Google Benchmark，并配置 CI：Linux GCC16 容器执行 Debug/Release 构建与测试，独立任务执行 ASan+UBSan；CI 不安装 PyTorch。,SR-SYS-04,分配需求,高,I0,本地 `ctest` 通过；CI 配置入库并成功运行；构建与测试日志可下载；示例单测可被 CTest 发现,v1.0,完成,Dev（SE 验收）
+AR,AR-INF-04,`core/error` 应提供异常层级（Error、ShapeError、DTypeError、DeviceError、IOError、IndexError 等）、内部检查宏与统一格式化；可恢复的 I/O 解析错误使用 `std::expected` 返回。,SR-SYS-03,分配需求,高,I0,错误类型与消息格式单测通过；非法输入不崩溃；异常消息包含算子与 shape/dtype 上下文；I/O 错误返回路径测试通过,v1.0,完成,Dev（SE 验收）
+AR,AR-INF-05,`core/log` 应提供基于 `std::print`/`std::format` 的分级日志（error/warn/info/debug）并支持编译期关闭 debug，不引入重量级日志依赖。,SR-SYS-03,分配需求,高,I0,日志示例/单测通过；Release 构建无调试输出；运行时无第三方依赖,v1.0,完成,Dev（SE 验收）
+AR,AR-INF-06,`core/rng` 应提供 `manual_seed`、全局生成器封装、均匀/正态采样与状态保存/恢复；Tensor rand/randn、初始化、dropout 与 DataLoader shuffle 统一使用它。,SR-SYS-07、SR-NN-06,分配需求,高,I0,同种子同序列、异种子不同序列、状态恢复后续序列一致；ADR 记录“不要求与 PyTorch RNG 逐位一致”,v1.0,完成,Dev（SE 验收）
 AR,AR-INF-07,应明确仓库分层与依赖规则，提供架构文档、公共头/内部头边界约定与“新增算子接入清单”（shape 校验、前向 kernel、反向节点、单测、oracle、gradcheck、性能记录）。,SR-SYS-05,分配需求,高,I0–I1,依赖方向检查无环；目录/命名符合约定；接入清单在首个算子（AR-OP-01）交付时被实际使用并复核,v1.0,开发,Dev（SE 验收）
-AR,AR-INF-08,应建立文档骨架与协作模板：README、docs/adr、docs/notes，以及 BR 申请、CR、澄清问题单、交付说明、验收报告模板，并实际用于本项目。,SR-SYS-06,分配需求,高,I0,模板入库；RDS 评审使用 BR-001 记录；迭代 0 产出 ADR-0001/0002 与 devlog #1；文档可检索,v1.0,开发,Dev（SE 验收）
-AR,AR-TEN-01,应实现 DType 枚举（F32、F64、I64、I32、Bool）、itemsize、名称、浮点/整数判定与基于 dtype 的访问器/分发；文档化隐式提升允许范围与显式转换规则。,SR-TEN-01,分配需求,高,I1,各 dtype 属性/分发/不支持组合的错误测试通过；提升规则表入文档；`yatle_probe` 与 dtype 打印可选使用反射实验,v1.0,分析,Dev（SE 验收）
-AR,AR-TEN-02,应实现共享引用计数 Storage、64 字节对齐分配、storage_offset、可注入 allocator（含分配统计）与 from_blob 外部内存（带 deleter）。,SR-TEN-02,分配需求,高,I1,拷贝、销毁、视图共享的生命周期测试通过；ASan 无泄漏与越界；对齐断言通过；从外部内存构造/释放路径测试通过,v1.0,分析,Dev（SE 验收）
-AR,AR-TEN-03,应实现 TensorImpl 元数据（sizes/strides/storage_offset/numel、0 维、is_contiguous、负维度处理）与工厂接口 zeros、ones、full、empty、arange、rand、randn、from_blob、from_vector、eye。,SR-TEN-02、SR-TEN-03,分配需求,高,I1,各工厂 oracle 与单测通过；numel 溢出与非法 shape 报错；0 维与空张量语义有测试,v1.0,分析,Dev（SE 验收）
-AR,AR-TEN-04,应实现 view/reshape、transpose/permute、squeeze/unsqueeze、expand、narrow/slice、contiguous/clone；视图共享 Storage，stride/offset 与别名语义对齐 PyTorch。,SR-TEN-02,分配需求,高,I1,视图值、别名、非连续输入 oracle 通过；不可 view 的 reshape 按 PyTorch 语义处理；非法 reshape/切片报错,v1.0,分析,Dev（SE 验收）
-AR,AR-TEN-05,应实现 to(DType/Device)、item()/item<T>()、copy_、fill_、clone 及标量提取规则。,SR-TEN-01、SR-TEN-03,分配需求,高,I1,dtype 转换与标量提取 oracle/单测通过；多元素 item 与非法转换报错；copy_ 在 dtype 不同时的语义明确并有测试,v1.0,分析,Dev（SE 验收）
-AR,AR-TEN-06,应实现 Tensor repr：显示 shape、dtype、device 与数值摘要（小张量完整打印、大张量摘要、0 维正确显示），并用于报错与调试。,SR-TEN-03、SR-SYS-03,分配需求,高,I1,打印格式单测通过；大/小/0 维张量输出正确；repr 不含未初始化内存读取（ASan 验证）,v1.0,分析,Dev（SE 验收）
+AR,AR-INF-08,应建立文档骨架与协作模板：README、docs/adr、docs/notes，以及 BR 申请、CR、澄清问题单、交付说明、验收报告模板，并实际用于本项目。,SR-SYS-06,分配需求,高,I0,模板入库；RDS 评审使用 BR-001 记录；迭代 0 产出 ADR-0001/0002 与 devlog #1；文档可检索,v1.0,完成,Dev（SE 验收）
+AR,AR-TEN-01,应实现 DType 枚举（F32、F64、I64、I32、Bool）、itemsize、名称、浮点/整数判定与基于 dtype 的访问器/分发；文档化隐式提升允许范围与显式转换规则。,SR-TEN-01,分配需求,高,I1,各 dtype 属性/分发/不支持组合的错误测试通过；提升规则表入文档；`yatle_probe` 与 dtype 打印可选使用反射实验,v1.0,开发,Dev（SE 验收）
+AR,AR-TEN-02,应实现共享引用计数 Storage、64 字节对齐分配、storage_offset、可注入 allocator（含分配统计）与 from_blob 外部内存（带 deleter）。,SR-TEN-02,分配需求,高,I1,拷贝、销毁、视图共享的生命周期测试通过；ASan 无泄漏与越界；对齐断言通过；从外部内存构造/释放路径测试通过,v1.0,完成,Dev（SE 验收）
+AR,AR-TEN-03,应实现 TensorImpl 元数据（sizes/strides/storage_offset/numel、0 维、is_contiguous、负维度处理）与工厂接口 zeros、ones、full、empty、arange、rand、randn、from_blob、from_vector、eye。,SR-TEN-02、SR-TEN-03,分配需求,高,I1,各工厂 oracle 与单测通过；numel 溢出与非法 shape 报错；0 维与空张量语义有测试,v1.0,开发,Dev（SE 验收）
+AR,AR-TEN-04,应实现 view/reshape、transpose/permute、squeeze/unsqueeze、expand、narrow/slice、contiguous/clone；视图共享 Storage，stride/offset 与别名语义对齐 PyTorch。,SR-TEN-02,分配需求,高,I1,视图值、别名、非连续输入 oracle 通过；不可 view 的 reshape 按 PyTorch 语义处理；非法 reshape/切片报错,v1.0,开发,Dev（SE 验收）
+AR,AR-TEN-05,应实现 to(DType/Device)、item()/item<T>()、copy_、fill_、clone 及标量提取规则。,SR-TEN-01、SR-TEN-03,分配需求,高,I1,dtype 转换与标量提取 oracle/单测通过；多元素 item 与非法转换报错；copy_ 在 dtype 不同时的语义明确并有测试,v1.0,开发,Dev（SE 验收）
+AR,AR-TEN-06,应实现 Tensor repr：显示 shape、dtype、device 与数值摘要（小张量完整打印、大张量摘要、0 维正确显示），并用于报错与调试。,SR-TEN-03、SR-SYS-03,分配需求,高,I1,打印格式单测通过；大/小/0 维张量输出正确；repr 不含未初始化内存读取（ASan 验证）,v1.0,完成,Dev（SE 验收）
 AR,AR-TEN-07,应实现 select、index_select、gather 的语义与越界检查（基本切片由 AR-TEN-04 的视图能力提供）。,SR-TEN-04,分配需求,高,I2,合法用例 oracle 通过（含负索引与多维）；越界、错误 dtype、错误 shape 抛出 IndexError/DTypeError；ASan 无越界,v1.0,分析,Dev（SE 验收）
 AR,AR-OP-01,应实现 add、sub、mul、div（含标量重载）、广播 shape/stride 推导与逐元素 kernel，支持 0 维、非连续输入与空张量。,SR-OP-01,分配需求,高,I1,广播随机 shape oracle 通过（含不可广播报错）；非连续输入处理正确；shape 不兼容抛 ShapeError,v1.0,分析,Dev（SE 验收）
 AR,AR-OP-02,应实现 neg、pow、exp、log、sqrt、abs 等一元数学运算的前向 kernel（反向见 AG 分配）。,SR-OP-01,分配需求,高,I1,前向 oracle 通过（0 维、非连续、边界值）；log/sqrt 负输入行为与 PyTorch 约定一致或有文档记录,v1.0,分析,Dev（SE 验收）
