@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    name: Linux GCC16 Debug/Release + probe
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies (no PyTorch)
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --needed --noconfirm cmake ninja git python gtest benchmark
+
+      - name: Record toolchain and package versions
+        run: |
+          set -o pipefail
+          g++ --version | head -n 1 | tee versions.log
+          cmake --version | head -n 1 | tee -a versions.log
+          ninja --version | tee -a versions.log
+          pacman -Q gcc cmake ninja gtest benchmark | tee -a versions.log
+
+      - name: Configure, build and test dev-debug
+        run: |
+          set -o pipefail
+          cmake --preset dev-debug 2>&1 | tee configure-debug.log
+          cmake --build --preset dev-debug 2>&1 | tee build-debug.log
+          ctest --preset dev-debug 2>&1 | tee test-debug.log
+
+      - name: Configure, build and test dev-release (experimental switches OFF)
+        run: |
+          set -o pipefail
+          cmake --preset dev-release 2>&1 | tee configure-release.log
+          cmake --build --preset dev-release 2>&1 | tee build-release.log
+          ctest --preset dev-release 2>&1 | tee test-release.log
+
+      - name: Configure, build and test ci preset
+        run: |
+          set -o pipefail
+          cmake --preset ci 2>&1 | tee configure-ci.log
+          cmake --build --preset ci 2>&1 | tee build-ci.log
+          ctest --preset ci 2>&1 | tee test-ci.log
+
+      - name: Run C++26 probe and benchmark smoke
+        run: |
+          set -o pipefail
+          ./build/dev-debug/yatle_probe 2>&1 | tee probe.log
+          ./build/dev-release/yatle_bench_smoke --benchmark_min_time=0.01s 2>&1 | tee benchmark-smoke.log
+
+      - name: Upload CI logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-logs
+          path: "*.log"
+
+  asan-ubsan:
+    name: Linux GCC16 ASan+UBSan
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build dependencies (no PyTorch)
+        run: |
+          pacman -Syu --noconfirm
+          pacman -S --needed --noconfirm cmake ninja git python gtest benchmark
+
+      - name: Configure, build and test ASan+UBSan
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          set -o pipefail
+          cmake --preset asan 2>&1 | tee configure-asan.log
+          cmake --build --preset asan 2>&1 | tee build-asan.log
+          ctest --preset asan 2>&1 | tee test-asan.log
+
+      - name: Upload ASan/UBSan logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: asan-logs
+          path: "*.log"
