@@ -16,9 +16,9 @@ SR,SR-SYS-04,所有已交付需求应有可自动运行的单元测试或验收�
 SR,SR-SYS-05,代码应按 core→tensor→ops/autograd→nn/optim/data/io 的依赖方向组织，公共 API 与实现分离且无循环依赖；新增算子、数据类型、设备后端应有约定路径与接入清单。,IR-06、IR-09,可维护性/可扩展性,高,I0–I1,架构评审通过；头文件依赖检查无环；接入清单文档存在并被至少一个算子实践,v1.0,开发,SE（Dev 评审）
 SR,SR-SYS-06,项目应提供并维护 README、构建/使用说明、架构说明、算子清单、与 PyTorch 的已知偏差、ADR、devlog、benchmark 报告及至少 3 篇教程。,IR-01、IR-06、IR-10,可维护性/可移植性,高,I0 起持续，I7 完成,文档评审清单全部通过；教程含可运行片段；已知偏差有对应测试或说明,v1.0,分析,SE（Dev 评审）
 SR,SR-SYS-07,给定相同种子、构建与输入，CPU 上的随机序列、训练初始化与数据顺序应可复现；基准报告应记录编译器、编译选项、环境与线程配置。,IR-07,可靠性,高,I0、I4,同种子重复运行结果一致；RNG 状态保存/恢复通过；基准报告含环境信息,v1.0,分析,SE（Dev 评审）
-SR,SR-TEN-01,系统应支持 F32、F64、I64、I32、Bool 五种 dtype 的张量创建、存储、显式转换与销毁；对未支持的 dtype 组合应给出明确错误；隐式提升规则应文档化并被测试覆盖。,IR-02,功能,高,I1,各 dtype 创建/转换/拷贝 oracle 通过；不支持组合抛 DTypeError；提升规则表入文档,v1.0,开发,SE（Dev 评审）
-SR,SR-TEN-02,系统应支持 0 维张量与任意 stride 视图（view/reshape、transpose/permute、squeeze/unsqueeze、expand、narrow/slice、contiguous/clone），视图别名与存储偏移语义应与 PyTorch 一致，生命周期与内存对齐安全。,IR-02,功能/可靠性,高,I1,视图类 oracle 通过（数值、别名、非连续、0 维）；非法 reshape/越界切片报错；ASan 无告警,v1.0,开发,SE（Dev 评审）
-SR,SR-TEN-03,系统应提供 zeros、ones、full、empty、arange、rand、randn、from_blob、from_vector 等创建接口以及 item、copy_、clone 等转换/拷贝接口，数值与 dtype 转换语义对齐 PyTorch。,IR-02,功能,高,I1,工厂与转换 oracle 通过；item 规则与错误场景测试通过,v1.0,开发,SE（Dev 评审）
+SR,SR-TEN-01,系统应支持 F32、F64、I64、I32、Bool 五种 dtype 的张量创建、存储、显式转换与销毁；对未支持的 dtype 组合应给出明确错误；隐式提升规则应文档化并被测试覆盖。,IR-02,功能,高,I1,各 dtype 创建/转换/拷贝 oracle 通过；不支持组合抛 DTypeError；提升规则表入文档,v1.0,完成,SE（Dev 评审）
+SR,SR-TEN-02,系统应支持 0 维张量与任意 stride 视图（view/reshape、transpose/permute、squeeze/unsqueeze、expand、narrow/slice、contiguous/clone），视图别名与存储偏移语义应与 PyTorch 一致，生命周期与内存对齐安全。,IR-02,功能/可靠性,高,I1,视图类 oracle 通过（数值、别名、非连续、0 维）；非法 reshape/越界切片报错；ASan 无告警,v1.0,完成,SE（Dev 评审）
+SR,SR-TEN-03,系统应提供 zeros、ones、full、empty、arange、rand、randn、from_blob、from_vector 等创建接口以及 item、copy_、clone 等转换/拷贝接口，数值与 dtype 转换语义对齐 PyTorch。,IR-02,功能,高,I1,工厂与转换 oracle 通过；item 规则与错误场景测试通过,v1.0,完成,SE（Dev 评审）
 SR,SR-TEN-04,系统应支持 select、基本切片以及 index_select/gather，用于标签选择与嵌入查找；非法索引应报错而非越界访问。,IR-02、IR-03,功能,高,I1–I2,合法索引/切片 oracle 通过；越界与错误 dtype 索引测试通过,v1.0,分析,SE（Dev 评审）
 SR,SR-OP-01,系统应支持逐元素一元与二元运算（+、-、*、/、neg、pow、exp、log、sqrt、abs 等）及标量重载，并完整实现 PyTorch 广播规则，支持非连续与 0 维输入。,IR-02,功能,高,I1,前向 oracle 通过（随机 shape 含广播、非连续、0 维）；错误用例通过,v1.0,分析,SE（Dev 评审）
 SR,SR-OP-02,系统应实现与 PyTorch 语义一致的 matmul（1D、2D、批量广播），并在迭代 I4 优化后保持结果正确与确定性。,IR-02、IR-04,功能/性能,高,I1、I2、I4,各形态 oracle 通过；I4 优化后回归通过且相对基线 ≥5×,v1.0,分析,SE（Dev 评审）
@@ -55,11 +55,11 @@ AR,AR-INF-05,`core/log` 应提供基于 `std::print`/`std::format` 的分级日�
 AR,AR-INF-06,`core/rng` 应提供 `manual_seed`、全局生成器封装、均匀/正态采样与状态保存/恢复；Tensor rand/randn、初始化、dropout 与 DataLoader shuffle 统一使用它。,SR-SYS-07、SR-NN-06,分配需求,高,I0,同种子同序列、异种子不同序列、状态恢复后续序列一致；ADR 记录“不要求与 PyTorch RNG 逐位一致”,v1.0,完成,Dev（SE 验收）
 AR,AR-INF-07,应明确仓库分层与依赖规则，提供架构文档、公共头/内部头边界约定与“新增算子接入清单”（shape 校验、前向 kernel、反向节点、单测、oracle、gradcheck、性能记录）。,SR-SYS-05,分配需求,高,I0–I1,依赖方向检查无环；目录/命名符合约定；接入清单在首个算子（AR-OP-01）交付时被实际使用并复核,v1.0,开发,Dev（SE 验收）
 AR,AR-INF-08,应建立文档骨架与协作模板：README、docs/adr、docs/notes，以及 BR 申请、CR、澄清问题单、交付说明、验收报告模板，并实际用于本项目。,SR-SYS-06,分配需求,高,I0,模板入库；RDS 评审使用 BR-001 记录；迭代 0 产出 ADR-0001/0002 与 devlog #1；文档可检索,v1.0,完成,Dev（SE 验收）
-AR,AR-TEN-01,应实现 DType 枚举（F32、F64、I64、I32、Bool）、itemsize、名称、浮点/整数判定与基于 dtype 的访问器/分发；文档化隐式提升允许范围与显式转换规则。,SR-TEN-01,分配需求,高,I1,各 dtype 属性/分发/不支持组合的错误测试通过；提升规则表入文档；`yatle_probe` 与 dtype 打印可选使用反射实验,v1.0,开发,Dev（SE 验收）
+AR,AR-TEN-01,应实现 DType 枚举（F32、F64、I64、I32、Bool）、itemsize、名称、浮点/整数判定与基于 dtype 的访问器/分发；文档化隐式提升允许范围与显式转换规则。,SR-TEN-01,分配需求,高,I1,各 dtype 属性/分发/不支持组合的错误测试通过；提升规则表入文档；`yatle_probe` 与 dtype 打印可选使用反射实验,v1.0,完成,Dev（SE 验收）
 AR,AR-TEN-02,应实现共享引用计数 Storage、64 字节对齐分配、storage_offset、可注入 allocator（含分配统计）与 from_blob 外部内存（带 deleter）。,SR-TEN-02,分配需求,高,I1,拷贝、销毁、视图共享的生命周期测试通过；ASan 无泄漏与越界；对齐断言通过；从外部内存构造/释放路径测试通过,v1.0,完成,Dev（SE 验收）
-AR,AR-TEN-03,应实现 TensorImpl 元数据（sizes/strides/storage_offset/numel、0 维、is_contiguous、负维度处理）与工厂接口 zeros、ones、full、empty、arange、rand、randn、from_blob、from_vector、eye。,SR-TEN-02、SR-TEN-03,分配需求,高,I1,各工厂 oracle 与单测通过；numel 溢出与非法 shape 报错；0 维与空张量语义有测试,v1.0,开发,Dev（SE 验收）
-AR,AR-TEN-04,应实现 view/reshape、transpose/permute、squeeze/unsqueeze、expand、narrow/slice、contiguous/clone；视图共享 Storage，stride/offset 与别名语义对齐 PyTorch。,SR-TEN-02,分配需求,高,I1,视图值、别名、非连续输入 oracle 通过；不可 view 的 reshape 按 PyTorch 语义处理；非法 reshape/切片报错,v1.0,开发,Dev（SE 验收）
-AR,AR-TEN-05,应实现 to(DType/Device)、item()/item<T>()、copy_、fill_、clone 及标量提取规则。,SR-TEN-01、SR-TEN-03,分配需求,高,I1,dtype 转换与标量提取 oracle/单测通过；多元素 item 与非法转换报错；copy_ 在 dtype 不同时的语义明确并有测试,v1.0,开发,Dev（SE 验收）
+AR,AR-TEN-03,应实现 TensorImpl 元数据（sizes/strides/storage_offset/numel、0 维、is_contiguous、负维度处理）与工厂接口 zeros、ones、full、empty、arange、rand、randn、from_blob、from_vector、eye。,SR-TEN-02、SR-TEN-03,分配需求,高,I1,各工厂 oracle 与单测通过；numel 溢出与非法 shape 报错；0 维与空张量语义有测试,v1.0,完成,Dev（SE 验收）
+AR,AR-TEN-04,应实现 view/reshape、transpose/permute、squeeze/unsqueeze、expand、narrow/slice、contiguous/clone；视图共享 Storage，stride/offset 与别名语义对齐 PyTorch。,SR-TEN-02,分配需求,高,I1,视图值、别名、非连续输入 oracle 通过；不可 view 的 reshape 按 PyTorch 语义处理；非法 reshape/切片报错,v1.0,完成,Dev（SE 验收）
+AR,AR-TEN-05,应实现 to(DType/Device)、item()/item<T>()、copy_、fill_、clone 及标量提取规则。,SR-TEN-01、SR-TEN-03,分配需求,高,I1,dtype 转换与标量提取 oracle/单测通过；多元素 item 与非法转换报错；copy_ 在 dtype 不同时的语义明确并有测试,v1.0,完成,Dev（SE 验收）
 AR,AR-TEN-06,应实现 Tensor repr：显示 shape、dtype、device 与数值摘要（小张量完整打印、大张量摘要、0 维正确显示），并用于报错与调试。,SR-TEN-03、SR-SYS-03,分配需求,高,I1,打印格式单测通过；大/小/0 维张量输出正确；repr 不含未初始化内存读取（ASan 验证）,v1.0,完成,Dev（SE 验收）
 AR,AR-TEN-07,应实现 select、index_select、gather 的语义与越界检查（基本切片由 AR-TEN-04 的视图能力提供）。,SR-TEN-04,分配需求,高,I2,合法用例 oracle 通过（含负索引与多维）；越界、错误 dtype、错误 shape 抛出 IndexError/DTypeError；ASan 无越界,v1.0,分析,Dev（SE 验收）
 AR,AR-OP-01,应实现 add、sub、mul、div（含标量重载）、广播 shape/stride 推导与逐元素 kernel，支持 0 维、非连续输入与空张量。,SR-OP-01,分配需求,高,I1,广播随机 shape oracle 通过（含不可广播报错）；非连续输入处理正确；shape 不兼容抛 ShapeError,v1.0,分析,Dev（SE 验收）

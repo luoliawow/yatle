@@ -49,3 +49,9 @@
 - 校对提交：`ce21832`（I1 Tensor SE 检视修复同期，含 README/architecture/environment/devlog-0001/0002 与 I1 Tensor 修复；不含 SE 维护的 RDS/RTM/TRACE/AR 评审文件）。
 - 本地复核（同提交）：`dev-debug`/`dev-release`/`ci`/`asan` 四预设均 **79/79 通过**；`yatle_probe` 退出码 0；基准冒烟退出码 0。
 - 仍由 Dev 最终确认/署名：本交付记录与 `I1-tensor-delivery.md` 的 Dev 确认；`CR-001` 流程项。
+
+## 6. SE 文档同步复验确认（2026-12-27，PR #2）
+
+- OBS-I0-01 **关闭**：SE 复核 `README.md`、`docs/environment.md`、`docs/architecture.md`、`docs/notes/devlog-0001.md`/`devlog-0002.md`，状态、测试数（79）、CI 链接、Tensor 目录与 oracle 约束已同步，无虚假 CI/oracle 声明；新增 OBS-I1-05（README 仍写“等待 SE 复验”，Dev 下一轮同步）。
+- OBS-I0-02：交付记录由 SE 补登记、Dev Assoc. 校对；**Dev 最终确认/署名仍待项目所有者**。
+- I0 验收结论维持：AR-INF-01～06、08 完成；AR-INF-07 跨 I1 保持开发（待 AR-OP-01 复核接入清单）。

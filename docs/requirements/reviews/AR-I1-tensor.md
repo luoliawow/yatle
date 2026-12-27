@@ -1,5 +1,7 @@
 # I1 Tensor 阶段验收报告（AR-TEN-01～06）
 
+> 复验进展（2026-12-27）：BUG-001～007 已由 PR #2（commit `ce21832`，merge `4d9cabb`）修复；SE 独立复验通过，AR-TEN-01/03/04/05 已改为“通过”。复验记录见 [`AR-I1-tensor-recheck.md`](AR-I1-tensor-recheck.md)；本报告保留首轮验收历史。
+
 - 验收对象（commit/tag、交付说明）：PR #1（`dev/i1-tensor` → `main`）merge `0632666ec17deb43ed785bcb2136eada61e4abb2`；PR head `37e57d5`；提交 `62ef9e7`（feat(tensor) AR-TEN-01..06）、`37e57d5`（fix(tensor) extreme strides/copy_ aliasing/UBSan）；交付记录见 `docs/requirements/deliveries/I1-tensor-delivery.md`（SE 补登记，原正式交付说明缺失）
 - 验收日期 / 验收人（SE）：2026-12-27 / Yatle SE
 - 验收依据：RDS v1.0（SR-TEN-01～04、SR-SYS-03/05、AR-TEN-01～06、SR-IO-02）、`SDD-yatle-v1.0-I1-tensor.md` v1.0、`docs/notes/i1-tensor-semantics.md`、`docs/architecture.md`
