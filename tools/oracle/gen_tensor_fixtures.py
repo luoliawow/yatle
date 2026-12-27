@@ -410,6 +410,11 @@ class RefTensor:
     def copy_dest_offsets(self):
         return self.offsets_logical()
 
+    def item(self):
+        if self.numel != 1:
+            raise ValueError("item requires exactly one element")
+        return normalize_value(self.storage[self.offset], self.dtype)
+
     def fill_(self, value, value_type):
         converted = convert_value(value, value_type, self.dtype)
         normalized = normalize_value(converted, self.dtype)
@@ -533,7 +538,8 @@ class TorchTensor:
         return TorchTensor(self.t.transpose(dim0, dim1), self.dtype)
 
     def permute(self, dims):
-        return TorchTensor(self.t.permute(*dims), self.dtype)
+        result = self.t if len(dims) == 0 else self.t.permute(*dims)
+        return TorchTensor(result, self.dtype)
 
     def squeeze(self, dim=None):
         result = self.t.squeeze() if dim is None else self.t.squeeze(dim)
@@ -555,6 +561,9 @@ class TorchTensor:
 
     def contiguous(self):
         return TorchTensor(self.t.contiguous(), self.dtype)
+
+    def item(self):
+        return self.t.item()
 
     def clone(self):
         return TorchTensor(self.t.clone(), self.dtype)
@@ -646,14 +655,20 @@ def parse_scalar(text):
     return float(literal), kind
 
 
-def tensor_to_fields(tensor):
+def tensor_meta_fields(tensor):
     return {
         "expected_dtype": tensor.dtype,
         "expected_shape": ",".join(str(d) for d in tensor.shape),
         "expected_stride": ",".join(str(d) for d in tensor.stride),
         "expected_offset": str(tensor.offset),
-        "expected_values": format_values(tensor.flatten_values(), tensor.dtype),
     }
+
+
+def tensor_to_fields(tensor):
+    fields = tensor_meta_fields(tensor)
+    fields["expected_values"] = format_values(tensor.flatten_values(),
+                                              tensor.dtype)
+    return fields
 
 
 def build_input(case, prefix="input_"):
@@ -718,6 +733,32 @@ def run_case(case, backend):
             values = [1 if i == j else 0
                       for i in range(n) for j in range(m)]
             tensor = make_tensor(dtype, [n, m], values, backend)
+    elif op == "factory_empty":
+        shape = parse_shape(case["shape"])
+        dtype = case["dtype"]
+        if backend == "torch":
+            tensor = TorchTensor(
+                _torch.empty(tuple(shape),
+                             dtype=TorchTensor.DTYPE_TO_TORCH[dtype]),
+                dtype)
+        else:
+            numel = 1
+            for d in shape:
+                numel *= d
+            tensor = make_tensor(dtype, shape, [0] * numel, backend)
+    elif op in ("factory_rand", "factory_randn"):
+        shape = parse_shape(case["shape"])
+        dtype = case["dtype"]
+        if backend == "torch":
+            fn = _torch.rand if op == "factory_rand" else _torch.randn
+            tensor = TorchTensor(
+                fn(tuple(shape), dtype=TorchTensor.DTYPE_TO_TORCH[dtype]),
+                dtype)
+        else:
+            numel = 1
+            for d in shape:
+                numel *= d
+            tensor = make_tensor(dtype, shape, [0.0] * numel, backend)
     elif op == "factory_arange":
         dtype = case["dtype"]
         kind = case["arange_kind"]
@@ -755,6 +796,15 @@ def run_case(case, backend):
             tensor = make_tensor(dtype, [count], values, backend)
     elif op == "convert":
         tensor = build_input(case).to(case["target_dtype"])
+    elif op == "from_vector":
+        tensor = build_input(case)
+        target_dtype = case.get("target_dtype")
+        if target_dtype:
+            tensor = tensor.to(target_dtype)
+    elif op == "from_blob":
+        tensor = build_input(case)
+    elif op == "item":
+        tensor = build_input(case).item()
     elif op == "view":
         tensor = build_input(case).view(parse_shape(case["args"]))
     elif op == "reshape":
@@ -823,11 +873,40 @@ def build_cases():
         arange_kind="float", start="0.5", end="2.5", step="0.5")
     add(name="arange_f64_step", op="factory_arange", dtype="F64",
         arange_kind="float", start="0.0", end="1.0", step="0.25")
+    add(name="zeros_i64_0x4", op="factory_zeros", dtype="I64", shape="0,4")
+    add(name="empty_f32_2x0x3", op="factory_empty", dtype="F32",
+        shape="2,0,3")
+    add(name="empty_f64_0d", op="factory_empty", dtype="F64", shape="")
+    add(name="rand_f32_2x3", op="factory_rand", dtype="F32", shape="2,3")
+    add(name="rand_f64_0d", op="factory_rand", dtype="F64", shape="")
+    add(name="randn_f32_2x2", op="factory_randn", dtype="F32", shape="2,2")
+    add(name="randn_f64_0x3", op="factory_randn", dtype="F64", shape="0,3")
+
+    add(name="from_vector_i32_2x3", op="from_vector", input_dtype="I32",
+        input_shape="2,3", input_values="1,2,3,4,5,6")
+    add(name="from_vector_f64_to_i32", op="from_vector", input_dtype="F64",
+        input_shape="3", input_values="1.9,-2.9,3.0", target_dtype="I32")
+    add(name="from_vector_bool_to_f32", op="from_vector", input_dtype="Bool",
+        input_shape="2", input_values="true,false", target_dtype="F32")
+    add(name="from_vector_i64_to_bool", op="from_vector", input_dtype="I64",
+        input_shape="3", input_values="0,5,-2", target_dtype="Bool")
+    add(name="from_blob_i32_2x3", op="from_blob", input_dtype="I32",
+        input_shape="2,3", input_values="0,1,2,3,4,5")
+    add(name="from_blob_f64_empty", op="from_blob", input_dtype="F64",
+        input_shape="0,3", input_values="")
 
     add(name="convert_i64_to_i32", op="convert", input_dtype="I64",
         input_shape="3", input_values="-3,0,300", target_dtype="I32")
+    add(name="convert_i64_to_i32_wrap", op="convert", input_dtype="I64",
+        input_shape="4",
+        input_values="4294967296,-1,2147483648,9223372036854775807",
+        target_dtype="I32")
     add(name="convert_f64_to_i32", op="convert", input_dtype="F64",
         input_shape="3", input_values="3.9,-3.9,0.0", target_dtype="I32")
+    add(name="convert_f64_to_f32_overflow", op="convert", input_dtype="F64",
+        input_shape="7",
+        input_values="1e300,-1e300,3.5e38,3.4028234663852886e38,nan,inf,-inf",
+        target_dtype="F32")
     add(name="convert_f64_to_bool", op="convert", input_dtype="F64",
         input_shape="3", input_values="-2.0,0.0,1.0", target_dtype="Bool")
     add(name="convert_bool_to_i64", op="convert", input_dtype="Bool",
@@ -838,6 +917,17 @@ def build_cases():
         input_dtype="F32", input_shape="2,3",
         input_values="0,1,2,3,4,5", input_via="transpose:0:1",
         target_dtype="F64")
+    add(name="convert_0d_f64_to_f32", op="convert", input_dtype="F64",
+        input_shape="", input_values="1.5", target_dtype="F32")
+
+    add(name="item_i32_0d", op="item", input_dtype="I32", input_shape="",
+        input_values="-7")
+    add(name="item_f64_1d", op="item", input_dtype="F64", input_shape="1",
+        input_values="-2.25")
+    add(name="item_bool_0d", op="item", input_dtype="Bool", input_shape="",
+        input_values="true")
+    add(name="item_i32_slice", op="item", input_dtype="I32", input_shape="3",
+        input_values="10,20,30", input_via="slice:0:1:2:1")
 
     add(name="view_2x3_to_3x2", op="view", input_dtype="I32",
         input_shape="2,3", input_values="0,1,2,3,4,5", args="3,2")
@@ -850,6 +940,47 @@ def build_cases():
         input_shape="", input_values="7.0", args="1,1")
     add(name="view_empty_infer", op="view", input_dtype="F32",
         input_shape="0,3", input_values="", args="-1")
+    add(name="view_0d_unsqueeze_0", op="unsqueeze", input_dtype="F32",
+        input_shape="", input_values="7.0", args="0")
+    add(name="view_0d_unsqueeze_back", op="unsqueeze", input_dtype="F32",
+        input_shape="", input_values="7.0", args="-1")
+    add(name="view_0d_squeeze", op="squeeze", input_dtype="F32",
+        input_shape="", input_values="7.0")
+    add(name="view_0d_permute", op="permute", input_dtype="F32",
+        input_shape="", input_values="7.0", args="")
+    add(name="view_0d_expand", op="expand", input_dtype="F32",
+        input_shape="", input_values="7.0", args="2,3")
+    add(name="view_0d_clone", op="clone", input_dtype="F32",
+        input_shape="", input_values="7.0")
+    add(name="empty_transpose", op="transpose", input_dtype="F32",
+        input_shape="2,0,3", input_values="", args="0,2")
+    add(name="empty_permute", op="permute", input_dtype="F32",
+        input_shape="2,0,3", input_values="", args="2,0,1")
+    add(name="empty_unsqueeze", op="unsqueeze", input_dtype="F32",
+        input_shape="2,0,3", input_values="", args="1")
+    add(name="empty_squeeze", op="squeeze", input_dtype="F32",
+        input_shape="1,0,1,3", input_values="")
+    add(name="empty_expand", op="expand", input_dtype="F32",
+        input_shape="1,0,3", input_values="", args="2,0,3")
+    add(name="empty_narrow_nonzero_start", op="narrow", input_dtype="F32",
+        input_shape="2,0,3", input_values="", args="0,1,1")
+    add(name="empty_slice_nonzero_start", op="slice", input_dtype="F32",
+        input_shape="2,0,3", input_values="", args="0,1,2,1")
+    add(name="empty_slice_other_dim", op="slice", input_dtype="F32",
+        input_shape="0,3", input_values="", args="1,1,2,1")
+    add(name="empty_narrow_other_dim", op="narrow", input_dtype="F32",
+        input_shape="0,3", input_values="", args="1,1,1")
+    add(name="empty_narrow_dim0", op="narrow", input_dtype="F32",
+        input_shape="3,0", input_values="", args="0,2,1")
+    add(name="empty_narrow_then_slice_empty_storage", op="slice",
+        input_dtype="I32", input_shape="2,3",
+        input_values="0,1,2,3,4,5", input_via="narrow:1:2:0",
+        args="0,2,3,1")
+    add(name="empty_transposed_narrow", op="narrow", input_dtype="F32",
+        input_shape="0,3", input_values="", input_via="transpose:0:1",
+        args="0,1,2")
+    add(name="empty_reshape", op="reshape", input_dtype="F32",
+        input_shape="2,0,3", input_values="", args="3,0,2")
     add(name="reshape_contiguous", op="reshape", input_dtype="F32",
         input_shape="2,3", input_values="1,2,3,4,5,6", args="3,2")
     add(name="reshape_transpose_fallback", op="reshape", input_dtype="F32",
@@ -934,7 +1065,21 @@ def generate(backend):
         result = run_case(dict(case), backend)
         fields = dict(case)
         fields.pop("_backend", None)
-        fields.update(tensor_to_fields(result))
+        if case["op"] == "item":
+            dtype = case["input_dtype"]
+            fields.update({
+                "expected_dtype": dtype,
+                "expected_shape": "",
+                "expected_stride": "",
+                "expected_offset": "0",
+                "expected_values": format_values([result], dtype),
+            })
+        elif case["op"] in ("factory_empty", "factory_rand", "factory_randn"):
+            fields.update(tensor_meta_fields(result))
+            fields["expected_values"] = ""
+            fields["skip_values"] = "true"
+        else:
+            fields.update(tensor_to_fields(result))
         lines.append("")
         lines.append("[case]")
         for key, value in fields.items():

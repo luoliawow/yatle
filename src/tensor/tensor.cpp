@@ -121,6 +121,35 @@ std::int64_t checked_mul(std::int64_t lhs, std::int64_t rhs, const char *op,
   return lhs * rhs;
 }
 
+std::int64_t saturating_add(std::int64_t lhs, std::int64_t rhs) noexcept {
+  constexpr auto kMax = std::numeric_limits<std::int64_t>::max();
+  if (rhs > 0 && lhs > kMax - rhs) {
+    return kMax;
+  }
+  if (rhs < 0 && lhs < std::numeric_limits<std::int64_t>::min() - rhs) {
+    return std::numeric_limits<std::int64_t>::min();
+  }
+  return lhs + rhs;
+}
+
+std::int64_t saturating_mul(std::int64_t lhs, std::int64_t rhs) noexcept {
+  if (lhs == 0 || rhs == 0) {
+    return 0;
+  }
+  constexpr auto kMax = std::numeric_limits<std::int64_t>::max();
+  constexpr auto kMin = std::numeric_limits<std::int64_t>::min();
+  if (lhs > 0) {
+    if (rhs > 0) {
+      return lhs > kMax / rhs ? kMax : lhs * rhs;
+    }
+    return lhs > kMin / rhs ? kMin : lhs * rhs;
+  }
+  if (rhs > 0) {
+    return lhs < kMin / rhs ? kMin : lhs * rhs;
+  }
+  return lhs < kMax / rhs ? kMax : lhs * rhs;
+}
+
 std::int64_t compute_numel(const Shape &sizes, const char *op, DType dtype,
                            Device device) {
   for (const std::int64_t dim : sizes) {
@@ -138,6 +167,9 @@ std::int64_t compute_numel(const Shape &sizes, const char *op, DType dtype,
 
 Shape compute_contiguous_strides(const Shape &sizes, const char *op,
                                  DType dtype, Device device) {
+  const bool is_empty =
+      std::any_of(sizes.begin(), sizes.end(),
+                  [](std::int64_t size) { return size == 0; });
   Shape strides(sizes.size(), 1);
   std::int64_t stride = 1;
   for (std::size_t i = sizes.size(); i > 0; --i) {
@@ -145,7 +177,8 @@ Shape compute_contiguous_strides(const Shape &sizes, const char *op,
     strides[dim] = stride;
     const std::int64_t extent =
         sizes[dim] == 0 ? std::int64_t{1} : sizes[dim];
-    stride = checked_mul(stride, extent, op, sizes, dtype, device);
+    stride = is_empty ? saturating_mul(stride, extent)
+                      : checked_mul(stride, extent, op, sizes, dtype, device);
   }
   return strides;
 }
@@ -272,10 +305,8 @@ void validate_impl(const TensorImpl &impl, const char *op) {
       static_cast<std::int64_t>(storage_elements_size);
 
   if (impl.numel == 0) {
-    if (impl.storage_offset > storage_elements) {
-      raise_shape(op, "zero-element view offset exceeds storage bounds",
-                  impl.sizes, impl.dtype, impl.device);
-    }
+    // Empty views never dereference their data pointer; PyTorch permits their
+    // storage_offset to exceed the backing storage element count.
     return;
   }
 
@@ -476,9 +507,14 @@ Scalar load_scalar_at(const TensorImpl &impl, std::int64_t element_index) {
   });
 }
 
-Scalar convert_scalar_to_dtype(const Scalar &value, DType target) {
+Scalar convert_scalar_to_dtype(const Scalar &value, DType target,
+                               const Shape &shape, Device device,
+                               const char *op) {
+  if (!is_valid(target)) {
+    raise_dtype(op, "invalid target dtype", shape, target, device);
+  }
   return std::visit(
-      [target](auto raw) -> Scalar {
+      [&](auto raw) -> Scalar {
         switch (target) {
         case DType::F32:
           return Scalar{convert_scalar<float>(raw)};
@@ -491,15 +527,16 @@ Scalar convert_scalar_to_dtype(const Scalar &value, DType target) {
         case DType::Bool:
           return Scalar{convert_scalar<bool>(raw)};
         }
-        throw DTypeError("convert_scalar", "invalid target dtype", {},
-                         dtype_text(target));
+        raise_dtype(op, "invalid target dtype", shape, target, device);
       },
       value);
 }
 
 void store_scalar_at(const TensorImpl &impl, std::int64_t element_index,
                      const Scalar &value) {
-  const Scalar converted = convert_scalar_to_dtype(value, impl.dtype);
+  const Scalar converted =
+      convert_scalar_to_dtype(value, impl.dtype, impl.sizes, impl.device,
+                              "store_scalar_at");
   void *base = const_cast<void *>(impl.storage.data());
   visit_dtype(impl.dtype, [&](auto dummy) {
     using T = decltype(dummy);
@@ -510,7 +547,8 @@ void store_scalar_at(const TensorImpl &impl, std::int64_t element_index,
 void convert_element_at(const TensorImpl &src, std::int64_t src_index,
                         const TensorImpl &dst, std::int64_t dst_index) {
   const Scalar raw = load_scalar_at(src, src_index);
-  const Scalar converted = convert_scalar_to_dtype(raw, dst.dtype);
+  const Scalar converted = convert_scalar_to_dtype(
+      raw, dst.dtype, dst.sizes, dst.device, "convert_element_at");
   void *base = const_cast<void *>(dst.storage.data());
   visit_dtype(dst.dtype, [&](auto dummy) {
     using T = decltype(dummy);
@@ -519,7 +557,8 @@ void convert_element_at(const TensorImpl &src, std::int64_t src_index,
 }
 
 void fill_scalar_impl(const TensorImpl &impl, const Scalar &value) {
-  const Scalar converted = convert_scalar_to_dtype(value, impl.dtype);
+  const Scalar converted = convert_scalar_to_dtype(
+      value, impl.dtype, impl.sizes, impl.device, "fill_scalar_impl");
   void *base = const_cast<void *>(impl.storage.data());
   visit_dtype(impl.dtype, [&](auto dummy) {
     using T = decltype(dummy);
@@ -681,7 +720,7 @@ const Storage &Tensor::storage() const noexcept {
 
 void *Tensor::data_ptr() noexcept {
   auto &impl = internal::TensorAccess::get(*this);
-  if (impl.storage.data() == nullptr) {
+  if (impl.numel == 0 || impl.storage.data() == nullptr) {
     return nullptr;
   }
   auto *bytes = static_cast<unsigned char *>(impl.storage.data());
@@ -691,7 +730,7 @@ void *Tensor::data_ptr() noexcept {
 
 const void *Tensor::data_ptr() const noexcept {
   const auto &impl = internal::TensorAccess::get(*this);
-  if (impl.storage.data() == nullptr) {
+  if (impl.numel == 0 || impl.storage.data() == nullptr) {
     return nullptr;
   }
   const auto *bytes = static_cast<const unsigned char *>(impl.storage.data());

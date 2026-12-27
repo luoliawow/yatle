@@ -79,7 +79,13 @@ enum class DType : std::uint8_t { F32, F64, I64, I32, Bool };
 //   Bool + I32 -> I32
 //   Bool + Bool -> Bool
 // Explicit conversions (Tensor::to / copy_ / fill_) use convert_scalar below.
-[[nodiscard]] constexpr DType promote(DType lhs, DType rhs) noexcept {
+[[nodiscard]] inline DType promote(DType lhs, DType rhs) {
+  if (!is_valid(lhs) || !is_valid(rhs)) {
+    throw DTypeError(
+        "promote", "invalid dtype operand", {},
+        "lhs=" + std::to_string(static_cast<unsigned>(lhs)) +
+            ", rhs=" + std::to_string(static_cast<unsigned>(rhs)));
+  }
   if (lhs == rhs) {
     return lhs;
   }
@@ -165,6 +171,8 @@ decltype(auto) visit_dtype(DType dtype, Visitor &&visitor) {
 //   - from Bool: false -> 0, true -> 1;
 //   - float -> integer: truncate toward zero, clamp to target range; NaN -> 0;
 //   - integer -> integer: deterministic two's-complement modulo 2^width;
+//   - float -> narrower float: IEEE overflow maps to +/-inf, NaN/Inf preserved
+//     explicitly (avoids undefined behavior of out-of-range static_cast);
 //   - all other arithmetic pairs use static_cast semantics.
 template <typename To, typename From>
   requires(std::is_arithmetic_v<To> && std::is_arithmetic_v<From>)
@@ -190,6 +198,31 @@ template <typename To, typename From>
       return std::numeric_limits<To>::max();
     }
     return static_cast<To>(std::trunc(wide));
+  } else if constexpr (std::is_floating_point_v<To> &&
+                       std::is_floating_point_v<From>) {
+    if constexpr (std::numeric_limits<To>::max_exponent <
+                  std::numeric_limits<From>::max_exponent) {
+      if (std::isnan(value)) {
+        return std::numeric_limits<To>::quiet_NaN();
+      }
+      if (std::isinf(value)) {
+        return value > 0 ? std::numeric_limits<To>::infinity()
+                         : -std::numeric_limits<To>::infinity();
+      }
+      constexpr From max_target =
+          static_cast<From>(std::numeric_limits<To>::max());
+      constexpr From low_target =
+          static_cast<From>(std::numeric_limits<To>::lowest());
+      if (value > max_target) {
+        return std::numeric_limits<To>::infinity();
+      }
+      if (value < low_target) {
+        return -std::numeric_limits<To>::infinity();
+      }
+      return static_cast<To>(value);
+    } else {
+      return static_cast<To>(value);
+    }
   } else {
     return static_cast<To>(value);
   }

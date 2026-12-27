@@ -118,6 +118,24 @@ TEST(DTypeDispatch, ExplicitScalarConversionRules) {
   EXPECT_FLOAT_EQ(ytl::convert_scalar<float>(std::int32_t{-7}), -7.0F);
   EXPECT_DOUBLE_EQ(ytl::convert_scalar<double>(std::int64_t{42}), 42.0);
   EXPECT_FLOAT_EQ(ytl::convert_scalar<float>(2.25), 2.25F);
+
+  // Floating -> narrower floating: deterministic IEEE overflow/NaN handling.
+  EXPECT_TRUE(std::isinf(ytl::convert_scalar<float>(1e300)));
+  EXPECT_GT(ytl::convert_scalar<float>(1e300), 0.0F);
+  EXPECT_TRUE(std::isinf(ytl::convert_scalar<float>(-1e300)));
+  EXPECT_LT(ytl::convert_scalar<float>(-1e300), 0.0F);
+  EXPECT_FLOAT_EQ(
+      ytl::convert_scalar<float>(3.4028234663852886e38),
+      std::numeric_limits<float>::max());
+  EXPECT_TRUE(std::isnan(ytl::convert_scalar<float>(
+      std::numeric_limits<double>::quiet_NaN())));
+  EXPECT_EQ(ytl::convert_scalar<float>(
+                std::numeric_limits<double>::infinity()),
+            std::numeric_limits<float>::infinity());
+  EXPECT_EQ(ytl::convert_scalar<float>(
+                -std::numeric_limits<double>::infinity()),
+            -std::numeric_limits<float>::infinity());
+  EXPECT_DOUBLE_EQ(ytl::convert_scalar<double>(0.1F), 0.10000000149011612);
 }
 
 TEST(DTypeDispatch, PromotionTableRemainsStable) {
@@ -126,4 +144,24 @@ TEST(DTypeDispatch, PromotionTableRemainsStable) {
   EXPECT_EQ(ytl::promote(ytl::DType::F32, ytl::DType::I64), ytl::DType::F32);
   EXPECT_EQ(ytl::promote(ytl::DType::Bool, ytl::DType::Bool),
             ytl::DType::Bool);
+}
+
+TEST(DTypeDispatch, PromoteRejectsInvalidDTypeWithContext) {
+  const auto invalid = static_cast<ytl::DType>(99);
+  try {
+    (void)ytl::promote(invalid, ytl::DType::F32);
+    FAIL() << "expected DTypeError";
+  } catch (const ytl::DTypeError &error) {
+    EXPECT_EQ(error.op(), "promote");
+    EXPECT_TRUE(ytl::test::error_contains(error, "op=promote"));
+    EXPECT_TRUE(ytl::test::error_contains(error, "lhs=99"));
+  }
+  try {
+    (void)ytl::promote(ytl::DType::F32, invalid);
+    FAIL() << "expected DTypeError";
+  } catch (const ytl::DTypeError &error) {
+    EXPECT_EQ(error.op(), "promote");
+    EXPECT_TRUE(ytl::test::error_contains(error, "rhs=99"));
+  }
+  EXPECT_THROW((void)ytl::promote(invalid, invalid), ytl::DTypeError);
 }

@@ -32,14 +32,17 @@
   - `Bool` -> 数值：`false -> 0`、`true -> 1`；
   - 浮点 -> 整数：向零截断；NaN -> `0`；有限越界与 ±Inf 饱和到目标类型最小/最大值（确定性、无 UB）；
   - 整数 -> 整数：C++20 定义的二补码按位宽取模（如 `I64 -> I32` 保留低 32 位）；
+  - 浮点 -> 更窄浮点（F64 -> F32）：NaN 保留为 NaN，±Inf 保留，有限越界显式映射为 ±Inf（不执行越界 `static_cast`，无 UB）；可表示范围内按 IEEE 舍入；
   - Bool <-> 浮点、整数 <-> 浮点按上述规则与 `static_cast` 完成。
-- 非法 dtype 枚举值统一抛 `DTypeError`；非 CPU Device 抛 `DeviceError`。
+- **与 PyTorch 的已记录偏差（浮点 -> 整数边界值）**：本机 PyTorch（2.16.0+cpu, x86_64）对 NaN/±Inf/有限越界浮点转整数返回目标类型最小值（例如 F64->I32 的 NaN/Inf/1e30 均为 `-2147483648`，F64->I64 越界为 `-9223372036854775808`，属于平台/编译器相关的 C++ 越界转换行为）；yatle 为满足“确定性、无 UB”保留上述截断+饱和+NaN->0 约定。该偏差在 oracle 中不生成越界浮点→整数夹具，而由单测固定；其余可表示范围转换与整数回绕、Bool 转换均与 PyTorch 对齐。`promote` 对非法 `DType` 抛 `DTypeError`，不静默提升。
+- 非法 dtype 枚举值统一抛 `DTypeError`；非 CPU Device 抛 `DeviceError`。错误消息统一包含 `op`、`shape`、`dtype`、`device`（Storage 无 shape/device 时只携带 op/dtype，非法 dtype 保留 `Unknown(<数值>)`）。
 
 ## 4. 元数据、连续性与视图
 
 - 0 维：`sizes={}`、`strides={}`、`numel=1`；工厂创建的 0 维张量 `storage_offset=0`，经 `narrow`/`slice`+`squeeze`（或 `reshape({})`）产生的 0 维视图可带非零 offset。
-- 空张量：任一维为 0 时 `numel=0`；`is_contiguous()` 恒为 `true`；不读取数据指针；空张量默认连续 strides 按 `stride[i] = max(size[i+1],1) * ...` 计算（0 大小维等价按 1 累计，避免无意义的 0 stride）。
-- `numel`、stride、`storage_offset + span` 计算均做溢出检查；违反不变量抛 `ShapeError`。
+- 空张量：任一维为 0 时 `numel=0`；`is_contiguous()` 恒为 `true`；不读取数据指针，`data_ptr()` 返回 `nullptr`；空张量默认连续 strides 按 `stride[i] = max(size[i+1],1) * ...` 计算（0 大小维等价按 1 累计，避免无意义的 0 stride），非零维乘积溢出时饱和到 `INT64_MAX`（如 `{0, INT64_MAX, INT64_MAX}` → strides `{INT64_MAX, INT64_MAX, 1}`，不因无元素张量的无关 stride 拒绝构造）。
+- 空张量视图（含非零 start 的 `narrow`/`slice`、转置后空视图）：`storage_offset` 可为任意非负值，允许超过存储元素数（与 PyTorch 一致），因为不会解引用数据；结果 `numel==0` 时偏移/无关 stride 的乘法加法采用饱和（`INT64_MAX`）避免误拒。`slice` 结果某维 size≤1 时新 stride 也采用饱和乘法（如旧 stride 为 3、step=`INT64_MAX` 时得到 `INT64_MAX`），不因无关 stride 溢出拒绝。
+- `numel`、stride、`storage_offset + span` 计算对非空张量均做溢出检查；违反不变量抛 `ShapeError`。
 - `is_contiguous()` 采用 PyTorch 规则：空张量为 true；从末维向前忽略 size=1 的维度，其余维度要求 stride 等于累计乘积。
 - `size <= 1` 维度允许携带任意非负 stride（保持 PyTorch 视图元数据）；元素遍历跳过这些维度，不把其 stride 纳入加减或乘法，因此 `slice(..., step=INT64_MAX)` 等极端 stride 下的 `fill_`/`clone`/`copy_`/`repr` 不会发生有符号溢出 UB。
 - `view` 使用 PyTorch `computeStride` 的块/尺寸 1 兼容算法；兼容则共享 Storage，不兼容抛 `ShapeError`。`reshape` 在 `view` 不兼容时先做逻辑顺序连续拷贝再 view。
@@ -77,7 +80,8 @@
 
 ## 7. Oracle 夹具
 
-- 生成脚本：`tools/oracle/gen_tensor_fixtures.py`；默认 / 有 PyTorch 时使用 CPU PyTorch 后端生成；离线夹具文件入库：`tests/tensor/fixtures/tensor_oracle_v1.txt`。
-- C++ 消费测试：`tests/tensor/test_oracle.cpp`，仅读取文本夹具，不依赖 torch；容差集中于 `tests/tensor/tolerance.hpp`（`F32: atol=1e-5, rtol=1e-4`；`F64: atol=1e-12, rtol=1e-12`；整数/Bool 精确）。
-- 覆盖：工厂（zeros/ones/full/eye/arange 含 0 维与空张量）、跨 dtype 转换、view/reshape（含非连续回退）、transpose/permute、squeeze/unsqueeze、expand、narrow/slice（含负边界与空结果）、contiguous/clone、copy_（广播/ dtype/ 非连续目标）、fill_。
-- 本机记录：当前离线环境未安装 PyTorch，且任务约束禁止安装 Python 包，因此当前入库夹具由脚本的 `--allow-reference-fallback` 纯 Python 参考实现生成（文件头记录 `backend=reference-fallback`）；后续在独立 PyTorch oracle venv 中直接重跑 `python tools/oracle/gen_tensor_fixtures.py` 即可用 PyTorch 复核并刷新同一格式夹具，C++ 测试无需改动。
+- 生成脚本：`tools/oracle/gen_tensor_fixtures.py`；独立 oracle venv 中使用 CPU PyTorch 后端生成（当前 `torch 2.16.0+cpu`，venv 位于仓库外且不入 CI）；离线夹具文件入库：`tests/tensor/fixtures/tensor_oracle_v1.txt`，文件头为 `# backend=torch`，共 90 个 case。
+- C++ 消费测试：`tests/tensor/test_oracle.cpp`，仅读取文本夹具，不依赖 torch；加载时强制校验 `# backend=torch` 来源头，拒绝 `reference-fallback` 或缺失来源头的夹具；容差集中于 `tests/tensor/tolerance.hpp`（`F32: atol=1e-5, rtol=1e-4`；`F64: atol=1e-12, rtol=1e-12`；整数/Bool 精确）。
+- 覆盖：工厂（zeros/ones/full/eye/arange/empty/rand/randn/from_blob/from_vector 含 0 维与空张量；rand/randn 只校验元数据并跳过逐值比较，其范围/复现性由单测覆盖）、item（0 维/切片视图/Bool/I32/F64）、跨 dtype 转换（含 F64→F32 溢出/NaN/Inf、整数回绕、Bool）、view/reshape（含非连续回退与空张量）、transpose/permute（含 0 维/空）、squeeze/unsqueeze（含 0 维/空）、expand（含 0 维/空）、narrow/slice（含负边界、空结果、非零 start 空视图与转换后空存储偏移）、contiguous/clone（含 0 维/空）、copy_（广播/dtype/非连续目标）、fill_。
+- 已知偏差：浮点→整数的 NaN/±Inf/有限越界行为不放入 PyTorch oracle（PyTorch 在本机返回目标最小值，yatle 采用确定性饱和/NaN→0），由 `test_dtype_dispatch.cpp`、`test_conversion.cpp` 单测固定；详见 §3。
+- 复现：在独立 oracle venv 执行 `python tools/oracle/gen_tensor_fixtures.py`（不带 `--allow-reference-fallback`），生成后运行四个预设 `ctest` 复核。CI 不安装 torch，C++ 测试只读夹具。

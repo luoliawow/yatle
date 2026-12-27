@@ -79,6 +79,10 @@ void check_device(Device device, const Shape &shape, DType dtype,
 [[nodiscard]] std::int64_t checked_mul(std::int64_t lhs, std::int64_t rhs,
                                        const char *op, const Shape &shape,
                                        DType dtype, Device device);
+[[nodiscard]] std::int64_t saturating_add(std::int64_t lhs,
+                                           std::int64_t rhs) noexcept;
+[[nodiscard]] std::int64_t saturating_mul(std::int64_t lhs,
+                                           std::int64_t rhs) noexcept;
 
 [[nodiscard]] std::int64_t compute_numel(const Shape &sizes, const char *op,
                                          DType dtype, Device device);
@@ -111,7 +115,9 @@ compute_view_strides(const TensorImpl &impl, const Shape &new_sizes,
 void store_scalar_at(const TensorImpl &impl, std::int64_t element_index,
                      const Scalar &value);
 [[nodiscard]] Scalar convert_scalar_to_dtype(const Scalar &value,
-                                             DType target);
+                                             DType target,
+                                             const Shape &shape, Device device,
+                                             const char *op);
 void convert_element_at(const TensorImpl &src, std::int64_t src_index,
                         const TensorImpl &dst, std::int64_t dst_index);
 void fill_scalar_impl(const TensorImpl &impl, const Scalar &value);

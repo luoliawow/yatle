@@ -8,6 +8,20 @@
 
 namespace ytl {
 
+namespace {
+
+std::string storage_dtype_text(DType dtype) {
+  if (is_valid(dtype)) {
+    return std::string(name(dtype));
+  }
+  return "Unknown(" +
+         std::to_string(static_cast<unsigned>(
+             static_cast<unsigned char>(dtype))) +
+         ")";
+}
+
+} // namespace
+
 struct Storage::State {
   void *ptr = nullptr;
   std::size_t nbytes = 0;
@@ -69,7 +83,7 @@ Storage Storage::allocate(std::size_t nbytes, DType dtype,
                           std::shared_ptr<Allocator> allocator) {
   if (!is_valid(dtype)) {
     throw DTypeError("storage::allocate", "invalid dtype", {},
-                     std::string(name(dtype)));
+                     storage_dtype_text(dtype));
   }
   if (!allocator) {
     allocator = std::make_shared<DefaultAllocator>();
@@ -95,18 +109,18 @@ Storage Storage::from_blob(void *data, std::size_t nbytes, DType dtype,
                            std::function<void(void *)> deleter) {
   if (!is_valid(dtype)) {
     throw DTypeError("storage::from_blob", "invalid dtype", {},
-                     std::string(name(dtype)));
+                     storage_dtype_text(dtype));
   }
   if (nbytes > 0 && data == nullptr) {
     throw ShapeError("storage::from_blob",
                      "null data pointer with non-zero byte size", {},
-                     std::string(name(dtype)));
+                     storage_dtype_text(dtype));
   }
   const std::size_t element_size = itemsize(dtype);
   if (element_size == 0 || nbytes % element_size != 0) {
     throw ShapeError("storage::from_blob",
                      "byte size is not a multiple of dtype itemsize", {},
-                     std::string(name(dtype)));
+                     storage_dtype_text(dtype));
   }
 
   auto state = std::make_shared<State>();

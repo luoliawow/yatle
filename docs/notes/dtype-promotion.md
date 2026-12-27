@@ -29,7 +29,7 @@
 
 ## 3. 说明与边界
 
-- 本表是 v1.0 允许的隐式提升范围；未列出的组合（未来新增 dtype）不得静默提升，应抛 `DTypeError` 或先更新规则与测试。
-- 显式转换（`Tensor::to` 等）由后续 Tensor 迭代实现；涉及溢出/截断的规则在实现时文档化并测试。
+- 本表是 v1.0 允许的隐式提升范围；`promote()` 对非法 `DType` 枚举值（或未列出的未来组合）抛 `DTypeError`（op=`promote`，消息含操作数数值），不会静默提升；新增 dtype 须先更新规则与测试。
+- 显式转换（`Tensor::to`/`copy_`/`fill_`/工厂标量）由 `ytl::convert_scalar` 统一实现，规则见 [i1-tensor-semantics.md](i1-tensor-semantics.md) §3：浮点→整数截断/饱和、NaN→0；浮点→更窄浮点显式处理溢出为 ±Inf 并保留 NaN/Inf；整数→整数按位宽取模。
 - C++ 类型映射：`dtype_of_v<float>=F32`、`double=F64`、`std::int64_t=I64`、`std::int32_t=I32`、`bool=Bool`。
-- 单元测试见 `tests/core/test_dtype.cpp`。
+- 单元测试见 `tests/core/test_dtype.cpp`、`tests/tensor/test_dtype_dispatch.cpp`。
