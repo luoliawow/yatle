@@ -6,4 +6,5 @@
 #include "ytl/core/rng.hpp"
 #include "ytl/core/storage.hpp"
 #include "ytl/device.hpp"
+#include "ytl/ops.hpp"
 #include "ytl/tensor.hpp"

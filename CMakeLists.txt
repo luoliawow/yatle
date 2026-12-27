@@ -37,6 +37,7 @@ add_library(yatle STATIC
   src/tensor/views.cpp
   src/tensor/conversion.cpp
   src/tensor/repr.cpp
+  src/ops/elementwise.cpp
 )
 add_library(yatle::yatle ALIAS yatle)
 
@@ -148,6 +149,21 @@ if(YATLE_BUILD_TESTS)
   )
   yatle_enable_warnings(yatle_tensor_tests)
   gtest_discover_tests(yatle_tensor_tests)
+
+  add_executable(yatle_ops_tests
+    tests/ops/test_elementwise.cpp
+    tests/ops/test_elementwise_oracle.cpp
+  )
+  target_link_libraries(yatle_ops_tests PRIVATE
+    yatle::yatle
+    GTest::gtest
+    GTest::gtest_main
+  )
+  target_compile_definitions(yatle_ops_tests PRIVATE
+    YATLE_OPS_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/ops/fixtures"
+  )
+  yatle_enable_warnings(yatle_ops_tests)
+  gtest_discover_tests(yatle_ops_tests)
 endif()
 
 if(YATLE_BUILD_BENCHMARKS)

@@ -2,7 +2,7 @@
 
 `yatle` 是一个用 C++26 从零实现、CPU 优先、对标 PyTorch 的学习型深度学习框架。C++ 命名空间为 `ytl`，公共头文件根目录为 `include/ytl/`，聚合头为 `<ytl/ytl.h>`。
 
-> 当前进度：I0（准备与工具链）已交付并验收；I1 Tensor 模块（AR-TEN-01～06）已合并，SE 检视发现的 BUG-001～007 已修复（真实 PyTorch 离线 oracle `backend=torch`、空张量视图、浮点转换 UB、非法 dtype 提升、空/单元素 stride 溢出、错误上下文）并等待 SE 复验；I1 其余 ops/io/benchmark 按 `WO-I1` 推进。需求与设计基线见 [docs/requirements/RDS-yatle-v1.0.md](docs/requirements/RDS-yatle-v1.0.md)、[docs/design/SDD-yatle-v1.0-I0.md](docs/design/SDD-yatle-v1.0-I0.md) 与 [docs/design/SDD-yatle-v1.0-I1-tensor.md](docs/design/SDD-yatle-v1.0-I1-tensor.md)。
+> 当前进度：I0（准备与工具链）已交付并验收；I1 Tensor 模块（AR-TEN-01～06）已合并并经 SE 复验通过（AR-TEN-01～06 完成，BUG-001～007 关闭）；I1 剩余范围按 `WO-I1` 推进，阶段 1 已实现 AR-OP-01（add/sub/mul/div 含标量重载、广播、非连续/0 维/空张量）并修复 OBS-I1-04/05，待 SE 验收；I1 其余 ops/io/benchmark 继续按 [SDD-yatle-v1.0-I1-ops-io.md](docs/design/SDD-yatle-v1.0-I1-ops-io.md) 推进。需求与设计基线见 [docs/requirements/RDS-yatle-v1.0.md](docs/requirements/RDS-yatle-v1.0.md)、[docs/design/SDD-yatle-v1.0-I0.md](docs/design/SDD-yatle-v1.0-I0.md) 与 [docs/design/SDD-yatle-v1.0-I1-tensor.md](docs/design/SDD-yatle-v1.0-I1-tensor.md)。
 
 ## 环境要求
 
@@ -68,10 +68,12 @@ uv venv /tmp/opencode/oracle-venv
 uv pip install --python /tmp/opencode/oracle-venv/bin/python \
   --index-url https://download.pytorch.org/whl/cpu torch
 /tmp/opencode/oracle-venv/bin/python tools/oracle/gen_tensor_fixtures.py
+/tmp/opencode/oracle-venv/bin/python tools/oracle/gen_op_fixtures.py
 ```
 
-- 生成文件 `tests/tensor/fixtures/tensor_oracle_v1.txt` 必须包含 `# backend=torch` 文件头；`tests/tensor/test_oracle.cpp` 会校验该来源头，拒绝 `reference-fallback` 夹具。
+- 生成文件 `tests/tensor/fixtures/tensor_oracle_v1.txt` 与 `tests/ops/fixtures/op_oracle_v1.txt` 必须包含 `# backend=torch` 文件头；`tests/tensor/test_oracle.cpp` 与 `tests/ops/test_elementwise_oracle.cpp` 会校验该来源头，拒绝 `reference-fallback` 或缺失来源头的夹具。
 - 转换与边界语义及与 PyTorch 的已知偏差记录在 [docs/notes/i1-tensor-semantics.md](docs/notes/i1-tensor-semantics.md)。
+- AR-OP-01 逐元素运算规则与边界记录在 [docs/notes/i1-ops-semantics.md](docs/notes/i1-ops-semantics.md)。
 
 ## 构建选项
 
@@ -96,13 +98,18 @@ include/ytl/                 公共 API（头文件路径即接口契约）
   ytl.h                      聚合头
   device.hpp                 设备枚举（当前仅 CPU）
   tensor.hpp                 Tensor 接口与工厂声明
+  ops.hpp                    ops 聚合头（当前含 elementwise）
+  ops/elementwise.hpp        add/sub/mul/div 与标量重载声明
   core/{error,log,rng,dtype,storage}.hpp
 src/core/                    core 实现
 src/tensor/                  Tensor 实现（tensor/factory/views/conversion/repr）
+src/ops/                     I1 前向算子实现（elementwise 等）
 src/internal/                内部实现头（不进入 include/ytl）
 tests/core/                  core GoogleTest 单测
 tests/tensor/                Tensor 单测与 oracle 消费测试
-tests/tensor/fixtures/       入库离线 oracle 夹具（backend=torch）
+tests/tensor/fixtures/       入库离线 Tensor oracle 夹具（backend=torch）
+tests/ops/                   I1 算子单测与 oracle 消费测试
+tests/ops/fixtures/          入库离线 ops oracle 夹具（backend=torch）
 tools/probe/                 yatle_probe 特性探针
 tools/oracle/                PyTorch 离线夹具生成脚本（CI 不执行）
 bench/                       Google Benchmark 冒烟
