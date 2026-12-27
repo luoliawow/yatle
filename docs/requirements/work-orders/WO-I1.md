@@ -57,5 +57,6 @@
 
 ## 5. 进展记录
 
+- **2026-12-27 所有者评审确认与恢复**：项目所有者本人审阅 RDS v1.0 并确认“OK，可以按原计划进行”（经所有者代理转达；记录见 `reviews/BR-002.md`）；RDS v1.0 基线恢复有效，本 WO v1.1 阶段 1 恢复推进：Dev 开始 AR-OP-01（含 OBS-I1-04/05 修复、AR-INF-07 清单复核），按 `SDD-yatle-v1.0-I1-ops-io.md` v1.0 执行。此前暂停记录/PR #4 已关闭未合并，不进入 `main`。
 - **2026-12-27 阶段 0 完成**：PR #2（`fix/i1-tensor-review` → `main`，merge `4d9cabb`；修复提交 `ce21832`）修复 BUG-001～007；SE 干净副本四预设 79/79 通过；独立 oracle venv（torch 2.16.0+cpu）重生成 `backend=torch` 夹具（90 cases）与入库文件逐字节一致；CI run `52129173118`（PR）与 `52129626184`（merge push）两个 job 均 success；`AR-I1-tensor-recheck.md` 出具，AR-TEN-01～06 完成。交付记录 `deliveries/I1-tensor-delivery.md` §6 已记录复验，仍待 Dev 最终确认/署名。
 - **下一步（阶段 1）**：Dev 反讲 `SDD-yatle-v1.0-I1-ops-io.md` v1.0 并发起 `Q-I1-nn`（如有）；随后按交付顺序开始 AR-OP-01（同时修复 OBS-I1-04、关闭 AR-INF-07）→ AR-OP-02/03(relu,sigmoid,tanh) → AR-OP-05 + AR-PERF-01 → AR-OP-06 → AR-IO-01/02/03；完成后提交 `deliveries/I1-delivery.md` 申请 I1 整体验收。
