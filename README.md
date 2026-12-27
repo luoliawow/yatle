@@ -2,7 +2,7 @@
 
 `yatle` 是一个用 C++26 从零实现、CPU 优先、对标 PyTorch 的学习型深度学习框架。C++ 命名空间为 `ytl`，公共头文件根目录为 `include/ytl/`，聚合头为 `<ytl/ytl.h>`。
 
-> 当前进度：I0（准备与工具链）已交付并验收；I1 Tensor 模块（AR-TEN-01～06）已合并并经 SE 复验通过（AR-TEN-01～06 完成，BUG-001～007 关闭）；I1 剩余范围按 `WO-I1` 推进，阶段 1 已实现 AR-OP-01（add/sub/mul/div 含标量重载、广播、非连续/0 维/空张量）并修复 OBS-I1-04/05（OBS 已关闭），阶段 1 验收不通过（BUG-002：oracle 缺真实 0 维/若干覆盖声明不符，回退开发待修复复审；见 [AR-I1-ops-stage1.md](docs/requirements/reviews/AR-I1-ops-stage1.md)）；阶段 2（AR-OP-02/03）及 I1 其余 ops/io/benchmark 继续按 [SDD-yatle-v1.0-I1-ops-io.md](docs/design/SDD-yatle-v1.0-I1-ops-io.md) 推进。需求与设计基线见 [docs/requirements/RDS-yatle-v1.0.md](docs/requirements/RDS-yatle-v1.0.md)、[docs/design/SDD-yatle-v1.0-I0.md](docs/design/SDD-yatle-v1.0-I0.md) 与 [docs/design/SDD-yatle-v1.0-I1-tensor.md](docs/design/SDD-yatle-v1.0-I1-tensor.md)。
+> 当前进度：I0（准备与工具链）已交付并验收；I1 Tensor 模块（AR-TEN-01～06）已合并并经 SE 复验通过（AR-TEN-01～06 完成，BUG-001～007 关闭）；I1 剩余范围按 `WO-I1` 推进，阶段 1 已实现 AR-OP-01（add/sub/mul/div 含标量重载、广播、非连续/0 维/空张量）并修复 OBS-I1-04/05（OBS 已关闭），首轮 BUG-002/003/004 经 PR #9（`a12e245`，待所有者合并）修复后复验通过（AR-OP-01 完成、AR-INF-07 关闭；见 [AR-I1-ops-stage1.md](docs/requirements/reviews/AR-I1-ops-stage1.md)）；阶段 2（AR-OP-02/03）及 I1 其余 ops/io/benchmark 按 [SDD-yatle-v1.0-I1-ops-io.md](docs/design/SDD-yatle-v1.0-I1-ops-io.md) v1.1（Q-I1-01，PR #8 待合并）推进。需求与设计基线见 [docs/requirements/RDS-yatle-v1.0.md](docs/requirements/RDS-yatle-v1.0.md)、[docs/design/SDD-yatle-v1.0-I0.md](docs/design/SDD-yatle-v1.0-I0.md) 与 [docs/design/SDD-yatle-v1.0-I1-tensor.md](docs/design/SDD-yatle-v1.0-I1-tensor.md)。
 
 ## 环境要求
 
