@@ -32,11 +32,19 @@ add_library(yatle STATIC
   src/core/log.cpp
   src/core/rng.cpp
   src/core/storage.cpp
+  src/tensor/tensor.cpp
+  src/tensor/factory.cpp
+  src/tensor/views.cpp
+  src/tensor/conversion.cpp
+  src/tensor/repr.cpp
 )
 add_library(yatle::yatle ALIAS yatle)
 
 target_include_directories(yatle PUBLIC
   "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+target_include_directories(yatle PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 target_compile_features(yatle PUBLIC cxx_std_26)
 target_compile_definitions(yatle PUBLIC
@@ -119,6 +127,27 @@ if(YATLE_BUILD_TESTS)
   )
   yatle_enable_warnings(yatle_core_tests)
   gtest_discover_tests(yatle_core_tests)
+
+  add_executable(yatle_tensor_tests
+    tests/tensor/test_dtype_dispatch.cpp
+    tests/tensor/test_storage_offset.cpp
+    tests/tensor/test_tensor_meta.cpp
+    tests/tensor/test_factory.cpp
+    tests/tensor/test_views.cpp
+    tests/tensor/test_conversion.cpp
+    tests/tensor/test_repr.cpp
+    tests/tensor/test_oracle.cpp
+  )
+  target_link_libraries(yatle_tensor_tests PRIVATE
+    yatle::yatle
+    GTest::gtest
+    GTest::gtest_main
+  )
+  target_compile_definitions(yatle_tensor_tests PRIVATE
+    YATLE_TENSOR_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/tensor/fixtures"
+  )
+  yatle_enable_warnings(yatle_tensor_tests)
+  gtest_discover_tests(yatle_tensor_tests)
 endif()
 
 if(YATLE_BUILD_BENCHMARKS)

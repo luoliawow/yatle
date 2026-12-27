@@ -65,6 +65,7 @@ public:
   [[nodiscard]] void *data() noexcept;
   [[nodiscard]] const void *data() const noexcept;
   [[nodiscard]] std::size_t nbytes() const noexcept;
+  [[nodiscard]] std::size_t numel() const noexcept;
   [[nodiscard]] DType dtype() const noexcept;
   [[nodiscard]] bool empty() const noexcept;
   [[nodiscard]] bool is_external() const noexcept;
