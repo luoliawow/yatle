@@ -38,6 +38,10 @@ add_library(yatle STATIC
   src/tensor/conversion.cpp
   src/tensor/repr.cpp
   src/ops/elementwise.cpp
+  src/ops/unary.cpp
+  src/ops/activations.cpp
+  src/ops/matmul.cpp
+  src/ops/reduce.cpp
 )
 add_library(yatle::yatle ALIAS yatle)
 
@@ -153,6 +157,10 @@ if(YATLE_BUILD_TESTS)
   add_executable(yatle_ops_tests
     tests/ops/test_elementwise.cpp
     tests/ops/test_elementwise_oracle.cpp
+    tests/ops/test_unary_activations.cpp
+    tests/ops/test_unary_oracle.cpp
+    tests/ops/test_matmul_reduce.cpp
+    tests/ops/test_matmul_reduce_oracle.cpp
   )
   target_link_libraries(yatle_ops_tests PRIVATE
     yatle::yatle
@@ -174,4 +182,11 @@ if(YATLE_BUILD_BENCHMARKS)
     benchmark::benchmark
   )
   yatle_enable_warnings(yatle_bench_smoke)
+
+  add_executable(yatle_bench_matmul bench/matmul_bench.cpp)
+  target_link_libraries(yatle_bench_matmul PRIVATE
+    yatle::yatle
+    benchmark::benchmark
+  )
+  yatle_enable_warnings(yatle_bench_matmul)
 endif()

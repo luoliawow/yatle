@@ -71,3 +71,12 @@ template <typename T>
 }
 
 } // namespace ytl
+
+namespace ytl::ops {
+
+using ::ytl::add;
+using ::ytl::sub;
+using ::ytl::mul;
+using ::ytl::div;
+
+} // namespace ytl::ops

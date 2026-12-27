@@ -36,3 +36,46 @@
 - C++ 消费测试：`tests/ops/test_elementwise_oracle.cpp` 强制校验 `# backend=torch` 来源头（缺失/其他来源直接失败）；容差复用 `tests/tensor/tolerance.hpp`（F32 atol=1e-5/rtol=1e-4；F64 1e-12/1e-12；整数/Bool 精确）。
 - 手写单测：`tests/ops/test_elementwise.cpp` 覆盖广播/非连续/0 维/空张量、dtype 提升、Bool 语义、标量左右与回绕、错误上下文、OBS-I1-04 极端形状 view/reshape。
 - CI 不安装 PyTorch；无 torch 环境运行 `gen_op_fixtures.py` 会以退出码 2 拒绝生成。
+
+## 5. AR-OP-02 一元数学运算（`include/ytl/ops/unary.hpp`）
+
+- 接口位于 `namespace ytl::ops`（Q-I1-01）：`neg/pow/exp/log/sqrt/abs`；`log` 固定为 `ytl::ops::log`，不与 I0 日志命名空间 `ytl::log` 冲突。`pow` 提供张量-张量广播与标量指数重载。
+- `neg`/`abs`：输出 dtype 同输入；Bool 抛 `DTypeError`（对齐 PyTorch）；整数按二补码回绕（`abs(INT_MIN)` 保持 `INT_MIN`，无 UB）；浮点 `abs` 使用 `std::fabs`。
+- `exp`/`log`/`sqrt`：F32/F64 保持输入 dtype；Bool/I32/I64 按 PyTorch 输出 F32；`log`/`sqrt` 负输入与零产生 NaN/-Inf/NaN（IEEE/PyTorch 传播，不报错）。
+- `pow`：
+  - 张量-张量用 `promote()` 输出 dtype，支持广播；Bool/Bool 抛 `DTypeError`；整数结果按位宽回绕，负整数指数按 PyTorch 实测（`1^-n=1`、`(-1)^n` 按奇偶、其余为 0）；浮点结果用 `std::pow`。
+  - 标量指数按 wrapped-scalar 规则：整数张量配整数/Bool 标量保持张量 dtype（如 I32^2→I32），Bool 张量配 Bool 标量→Bool，其余按 `promote()`（整数张量配浮点标量→F32，F64→F64）；整数结果遇负整数标量指数抛 `ytl::Error`（op=`pow`，含上下文，对齐 PyTorch “Integers to negative integer powers are not allowed”）；Bool/Bool 张量形式不支持。
+- **整数标量指数范围校验（BUG-007）**：整数结果 dtype 为 `I32` 时，整数标量转换前必须位于 `int32` 范围，越界（如 `1<<31`、`1<<40`）抛 `ytl::Error`（op=`pow`，含 shape/dtype/device 上下文，对齐 PyTorch “value cannot be converted to type int without overflow”）；`INT32_MAX` 合法并按位宽回绕（如 I32 `[2,3]` 的 `INT32_MAX` 次幂为 `[0,-1431655765]`）；`INT32_MIN` 属负指数错误优先；`I64` 标量自身在范围内不触发该错误。
+- 支持 0 维、空张量、非连续输入、Bool/整数/浮点边界与特殊值（NaN/±Inf）。
+
+## 6. AR-OP-03 激活前向（`include/ytl/ops/activations.hpp`）
+
+- `namespace ytl::ops`：`relu/sigmoid/tanh`（GELU 留 I3）；输出新建连续 Tensor。
+- `relu`：支持整数与浮点，输出 dtype 同输入；Bool 抛 `DTypeError`；NaN 保持 NaN，负数归零，正数/零不变（PyTorch 语义）。
+- `sigmoid`/`tanh`：F32/F64 保持 dtype，Bool/整数按 PyTorch 输出 F32；签名/分段实现保证 ±1e38/±100 等极值稳定不溢出，NaN 传播；误差门槛 F32 atol=1e-5/rtol=1e-4、F64 atol=1e-12/rtol=1e-12。
+- 支持 0 维、空张量、非连续输入；错误含 op/shape/dtype/device。
+
+## 7. AR-OP-05 matmul 前向（`include/ytl/ops/matmul.hpp`）
+
+- `namespace ytl::ops::matmul`：两侧 dtype 必须相同（否则 `DTypeError`），Bool 不支持（`DTypeError`），非 CPU `DeviceError`；0 维输入抛 `ShapeError`。
+- 覆盖 1D×1D（0 维点积）、1D×2D、2D×1D、2D×2D、ND×ND 批量广播（batch 维右对齐广播）、ND×1D、1D×ND；内维/batch 不匹配抛 `ShapeError`。
+- 朴素三重循环（k 升序、单线程、确定性）；非连续输入先 `contiguous()`；输出连续；空内维（K=0）返回全 0 结果（含 0 维点积 0）；空外维返回对应空 shape；整数累加按位宽回绕无 UB；浮点累加顺序确定。
+- 实现保留 AR-PERF-01 I1 基线所需朴素行为（I4 再优化）。
+
+## 8. AR-OP-06 归约与 argmax（`include/ytl/ops/reduce.hpp`）
+
+- `namespace ytl::ops`：`sum/mean/max/min/argmax`，支持全维、单 dim、多 dims（`Shape`）、`keepdim`、负维度；0 维张量 `dim=0/-1` 合法且结果保持 0 维；越界/重复 dim 抛 `IndexError`；`dims` 为空按 PyTorch 等价全维（`keepdim=true` 输出各维为 1）。
+- 输出 dtype 规则（PyTorch 2.16.0+cpu 实测）：`sum` 对 Bool/I32/I64 输出 I64，F32/F64 保持；`mean` 仅接受 F32/F64（整数/Bool 抛 `DTypeError`）；`max/min` 输出同输入 dtype（含 Bool）；`argmax` 输出 I64，Bool 输入抛 `DTypeError`。
+- 空维度边界：`sum` 空轴返回 0；`mean` 空轴/全空返回 NaN；`max/min/argmax` 全维空张量抛 `ShapeError`，指定归约轴 size=0 **始终**抛 `IndexError`（BUG-006：先检查被归约轴 size==0，即使输出 `numel==0`，如 `(0,0).max/min/argmax(dim=0/1, keepdim=true/false)`）；若归约轴非零但输出含 0 维则返回空结果（如 `(2,0).max(dim=0)` -> shape `{0}`）。
+- `max/min` 输出值 Tensor（不返回 PyTorch 的 `(values, indices)` 元组；索引由独立 `argmax` 提供）；并列值数值不变，`argmax` 取第一个最大值（逻辑行主序扁平索引 / 指定 dim 坐标）；输出连续；非连续输入按逻辑索引归约；NaN 按 PyTorch 实测传播（首个 NaN 成为 max/min 结果与 argmax 位置）。
+- `argmax` 仅提供全维与单 dim 重载（PyTorch 不支持多 dim argmax）；多 dim 归约仅 `sum/mean/max/min` 提供。`max/min` 多 dim 使用与 PyTorch `amax/amin` 一致的数值语义对拍。
+
+## 9. 阶段 2–4 Oracle 与测试
+
+- `tools/oracle/gen_unary_fixtures.py` -> `tests/ops/fixtures/unary_oracle_v1.txt`（`# backend=torch`，`torch 2.16.0+cpu`，seed `20261227`，142 cases）：一元/激活 dtype 矩阵、特殊值 NaN/±Inf/±1e38/±100/负数、0 维、空张量、所有一元/激活算子的 transpose/slice 非连续输入（含 neg/abs/relu）、pow 张量广播/负指数/非连续与右侧标量指数各类 dtype 组合（SDD 无标量底数重载）。
+- `tools/oracle/gen_matmul_reduce_fixtures.py` -> `tests/ops/fixtures/matmul_reduce_oracle_v1.txt`（`# backend=torch`，182 cases）：matmul 1D/2D/批量广播/ND×1D/1D×ND/非连续/奇数尺寸/空内维与空外维；reduce 全维/单 dim/多 dims/keepdim/负维度/空轴/0 维/非连续/argmax 并列与 NaN、`max/min` 用 `amax/amin` 数值对拍。
+- C++ 测试：`tests/ops/test_unary_oracle.cpp`、`tests/ops/test_matmul_reduce_oracle.cpp` 强制校验 `# backend=torch`，并按 op/dtype/variant 断言夹具类别覆盖（每个一元/激活 op 的 F32/F64/I32/I64 及 Bool 规则、非连续、特殊值；matmul 多形态与 dtype；各归约 op 的 dtype/keepdim/多 dims）；`test_unary_activations.cpp`、`test_matmul_reduce.cpp` 覆盖错误上下文（op/shape/dtype/device）、dtype 规则、空/0 维/非连续、并列/NaN、空张量错误、整数溢出回绕（I64 INT64_MIN abs/neg、I32/I64 matmul、sum I64 溢出）。
+- 独立 venv 重生成与入库夹具逐字节一致；无 torch 环境两个生成脚本均退出码 2；CI 不安装/不导入 PyTorch。
+- AR-PERF-01 I1 基线：`bench/matmul_bench.cpp`（target `yatle_bench_matmul`）测 1024³ F32 matmul；`docs/benchmarks/I1-matmul-baseline.md` 与原始 JSON `docs/benchmarks/raw/I1-matmul-baseline.json` 记录环境/命令/数据/波动。
+
+- 口径说明：matmul 基线每次迭代包含 `ytl::ops::matmul` 输出 Tensor 的新分配（1024×1024 F32 输出 4 MiB）与 `ClobberMemory`，用于 I4 `AR-PERF-02` 对比同一 naive 实现基线。
