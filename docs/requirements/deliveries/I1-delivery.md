@@ -2,7 +2,7 @@
 
 - 迭代：I1（`WO-I1` v1.1；`SDD-yatle-v1.0-I1-ops-io.md` v1.1）
 - 当前阶段：阶段 1 已验收（AR-OP-01、OBS-I1-04/05、AR-INF-07，PR #9）；阶段 2–4 OP 全量待复验（AR-OP-02、AR-OP-03[I1 段]、AR-OP-05、AR-OP-06、AR-PERF-01[I1 段]）
-- 分支/提交：阶段 1 已合并 `main`（PR #9 `a12e245`）；阶段 2–4 分支 `dev/i1-ops-unary-activations`，基于 `main` ffe7e4b（PR #10；实现提交见本轮修复 commit/PR 检查）
+- 分支/提交：阶段 1 已合并 `main`（PR #9 `a12e245`）；阶段 2–4 分支 `dev/i1-ops-unary-activations`，基于 `main` ffe7e4b；实现提交 `c98c5e6`（PR #10 首版）+ `ca9f6fb`（BUG-005/006/007 与审计项修复；文档同步提交见 PR head）
 - 状态：**阶段 2–4 待 SE 复验**（BUG-005/006/007 已修复；不申请 I1 整体验收，AR-IO-01/02/03 等尚未交付）
 
 ## 1. 阶段 1 交付范围与证据
@@ -79,7 +79,7 @@
 | AR-OP-06 | 待 SE 验收 | `include/ytl/ops/reduce.hpp`、`src/ops/reduce.cpp`：`ytl::ops::sum/mean/max/min/argmax` 全维/单 dim/多 dims/keepdim/负 dim；输出 dtype 规则；空轴/空张量/0 维/NaN/并列 argmax 语义；argmax 仅全维与单 dim（对齐 PyTorch 不支持多 dim argmax） | 同上 oracle/单测（含 NaN、空轴、keepdim、多 dims、并列 argmax、0 维、非连续、transpose） |
 | AR-PERF-01（I1 段） | 待 SE 验收 | `bench/matmul_bench.cpp`（target `yatle_bench_matmul`）1024³ F32 Release 单线程基线 | `docs/benchmarks/I1-matmul-baseline.md`、`docs/benchmarks/raw/I1-matmul-baseline.json`：3 次重复中位 3391.92 ms（均值 3355.63、range 3280.33–3394.63、cv≈1.94%，≈0.63 GFLOP/s） |
 
-- 验证：四个预设 `dev-debug`/`dev-release`/`ci`/`asan` 均 **99/99 通过**；`yatle_probe`、`yatle_bench_smoke` 退出码 0；`yatle_bench_matmul` 正常产出基线 JSON；oracle 夹具独立 venv 重生成逐字节一致；无 torch 环境新生成脚本均退出码 2；CI 不安装/不导入 PyTorch。
+- 验证：四个预设 `dev-debug`/`dev-release`/`ci`/`asan` 均 **99/99 通过**；`yatle_probe`、`yatle_bench_smoke` 退出码 0；`yatle_bench_matmul` 正常产出基线 JSON；oracle 夹具（142 + 182 cases）独立 venv 重生成逐字节一致；无 torch 环境新生成脚本均退出码 2；CI 不安装/不导入 PyTorch。CI run `52137884320`（push）与 `52137891685`（PR sync）两个 job 均 completed/success。
 - 文档与语义：`docs/notes/i1-ops-semantics.md` 补充 §5–§9（一元/激活/matmul/归约/命名空间与 oracle 基线说明）；`docs/notes/clarifications.md`、`docs/design/SDD-yatle-v1.0-I1-ops-io.md` v1.1 随本阶段统一归档；README 进度/命令/目录已同步。
 - 未包含（不属于 I1 OP）：AR-OP-03 的 GELU（I3）、AR-OP-04/07（I2）、AR-OP-08/11（I3）、AR-OP-09/10（I5）、AR-OP-12（I6）；AR-IO-01/02/03 收口与 I1 整体验收待后续阶段。
 

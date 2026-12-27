@@ -1,7 +1,7 @@
 # I1 matmul 基线报告（AR-PERF-01 I1 段 / AR-OP-05 初始基线）
 
 - 日期：2026-12-28
-- 基线代码：`dev/i1-ops-unary-activations`（基于 `main` ffe7e4b；实现提交 c98c5e6 + 本轮修复提交见 PR #10）
+- 基线代码：`dev/i1-ops-unary-activations`（基于 `main` ffe7e4b；实现提交 c98c5e6 + ca9f6fb（PR #10））
 - 实现：`src/ops/matmul.cpp` 朴素三重循环（k 升序、单线程、确定性、无 `-ffast-math`、非连续输入先连续化）
 - 基准程序：`bench/matmul_bench.cpp`（Google Benchmark），target `yatle_bench_matmul`，输入 `full({1024,1024}, 1.0f, F32)`，连续布局
 - 环境：WSL2 Arch Linux x86_64；CPU AMD Ryzen 7 9800X3D 8-Core（16 逻辑 CPU，实测 benchmark 单线程 `threads=1`）；`g++ (GCC) 16.2.1 20260810`；CMake 4.5.2；Ninja 1.13.2；构建 `dev-release`（Release，无 `-ffast-math`，`-Wall -Wextra -Wpedantic -Werror`）
