@@ -3,13 +3,20 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | YATLE-SDD-I1-OPS-IO-001 |
-| 版本/状态 | **v1.0（设计基线，已锁定）** |
+| 版本/状态 | **v1.1（设计基线，已锁定；2026-12-27 修订：Q-I1-01 ops 命名空间澄清）** |
 | 日期 | 2026-12-27 |
-| 依据 | RDS v1.0 基线（SR-OP-01/02/03/05、SR-IO-01/02、SR-PERF-01、SR-SYS-04/05、AR-OP-01/02/03[I1 部分]/05/06、AR-IO-01/02/03[I1 阶段]、AR-PERF-01[I1 阶段]、AR-INF-07）；`SDD-yatle-v1.0-I1-tensor.md` v1.0；`SDD-yatle-v1.0-basic-feature.md` v1.0；`docs/architecture.md`；`WO-I1.md` v1.1 |
+| 依据 | RDS v1.0 基线（SR-OP-01/02/03/05、SR-IO-01/02、SR-PERF-01、SR-SYS-04/05、AR-OP-01/02/03[I1 部分]/05/06、AR-IO-01/02/03[I1 阶段]、AR-PERF-01[I1 阶段]、AR-INF-07）；`SDD-yatle-v1.0-I1-tensor.md` v1.0；`SDD-yatle-v1.0-basic-feature.md` v1.0；`docs/architecture.md`；`WO-I1.md` v1.1；`Q-I1-01`（`docs/notes/clarifications.md`） |
 | 适用范围 | 迭代 I1 剩余范围（AR-OP-01、02、03[relu/sigmoid/tanh]、05、06；AR-IO-01、02[张量级]、03[I1 阶段]；AR-PERF-01[matmul 基线]；AR-INF-07 接入清单复核） |
 | 变更规则 | 本基线后的设计变更须走 CR 或由 SE 修订 SDD 并记录；需求仍以 RDS v1.0 为唯一基线 |
 
 > 说明：本文固定 I1 剩余范围的公共接口、语义边界、错误行为与证据映射；未规定的内部结构、kernel 实现策略与文件组织由 Dev 在不违反本文与 RDS §3 约束下决定，并在交付说明记录关键取舍。I1 只交付前向；反向/autograd 属 I2+。
+
+## 0. 修订记录
+
+| 版本 | 日期 | 修订人 | 修订说明 | 状态 |
+|---|---|---|---|---|
+| v1.0 | 2026-12-27 | SE | I1 剩余范围初始设计基线（ops/io/oracle/bench） | 历史 |
+| v1.1 | 2026-12-27 | SE | 按 Q-I1-01 澄清命名空间：新增 ops 公共函数统一置于 `ytl::ops`（解决 `ytl::ops::log` 与 I0 日志命名空间 `ytl::log` 冲突）；`ytl::add/sub/mul/div` 保留在 `ytl` 并在 `ytl::ops` 导出别名；I0 日志 API 不变；不改 RDS 范围/验收准则/迭代 | 生效（本次修订） |
 
 ## 1. 目标与范围
 
@@ -66,7 +73,7 @@
 
 ### 3.1 通用约定（适用于所有 ops / io）
 
-- 命名空间 `ytl`（io 为 `ytl::io`）；公共 API 使用 `Tensor`、`DType`、`Shape`、`Device`、`Scalar` 等既有类型；错误使用 `ytl::Error` 派生异常（`ShapeError`/`DTypeError`/`DeviceError`/`IndexError`）并包含 `op`、`shape`、`dtype`、`device` 上下文；非法 dtype 枚举值抛 `DTypeError`。
+- **命名空间约定（Q-I1-01 修订）**：通用类型与错误位于 `ytl`；I0 日志命名空间 `ytl::log` **保持不变**（不得与其冲突）；**新增 ops 公共函数统一位于子命名空间 `ytl::ops`**（一元数学、激活、matmul、归约及后续新增 ops 均使用 `ytl::ops::*`）；已交付的 `ytl::add/sub/mul/div` 保留在 `namespace ytl`（兼容既有调用），并在 `namespace ytl::ops` 通过 using-declaration 导出别名（`using ::ytl::add;` 等），不重命名/不迁移/不移除原 API；io 位于 `ytl::io`。公共 API 使用 `Tensor`、`DType`、`Shape`、`Device`、`Scalar` 等既有类型；错误使用 `ytl::Error` 派生异常（`ShapeError`/`DTypeError`/`DeviceError`/`IndexError`）并包含 `op`、`shape`、`dtype`、`device` 上下文；非法 dtype 枚举值抛 `DTypeError`。
 - **dtype 提升**：逐元素/激活/归约的隐式 dtype 规则只使用 `promote()`（`docs/notes/dtype-promotion.md`，`promote` 对非法枚举抛 `DTypeError`）；不得自造未记录的提升表。matmul 要求两侧 dtype 相同（否则 `DTypeError`），输出保持该 dtype。标量重载按 PyTorch wrapped-scalar 语义：标量与张量 dtype 同类别时结果保持张量 dtype（如 F32+float→F32、I32+小整数→I32），整数标量超出张量整数范围或类别混合时按 PyTorch 实测提升结果；所有标量边界用例须由 oracle/单测固定并在 `docs/notes/` 记录。
 - **广播**：遵循 PyTorch 右对齐广播：从末维向前，维度相等或其中一侧为 1 可广播，缺失维按 1；结果 shape 按广播规则推导；不兼容抛 `ShapeError`。支持 0 维、空张量（结果 numel=0 时不访问数据/不执行 kernel）、非连续视图输入。
 - **非连续输入**：I1 以正确性为先，允许先 `contiguous()` 临时拷贝或按 stride 遍历；输出 Tensor 为新建连续布局（除非后续设计明确保留；I1 统一连续输出并在交付说明记录）；输入不被修改。
@@ -76,28 +83,28 @@
 
 ### 3.2 逐元素二元运算（AR-OP-01，`ytl/ops/elementwise.hpp`）
 
-- 提供 `add(const Tensor&, const Tensor&)`、`sub(...)`、`mul(...)`、`div(...)`（命名空间 `ytl`），支持张量-张量广播；提供标量重载（算术标量位于左或右，如 `add(t, scalar)`/`add(scalar, t)`、`sub(t, scalar)`/`sub(scalar, t)`、`mul`、`div`），标量按 §3.1 规则转换/提升。
+- 提供 `add(const Tensor&, const Tensor&)`、`sub(...)`、`mul(...)`、`div(...)`（**保留在 `namespace ytl`**，并在 `namespace ytl::ops` 通过 `using ::ytl::add/sub/mul/div;` 导出别名，见 §3.1/Q-I1-01），支持张量-张量广播；提供标量重载（算术标量位于左或右，如 `add(t, scalar)`/`add(scalar, t)`、`sub(t, scalar)`/`sub(scalar, t)`、`mul`、`div`），标量按 §3.1 规则转换/提升。
 - 输出 shape = 广播形状；输出 dtype = 广播后的 promote 结果（或 wrapped-scalar 规则）；支持 F32/F64/I64/I32/Bool 中 PyTorch 支持的组合；不支持组合（如 Bool 参与算术若 PyTorch 不支持）抛 `DTypeError` 并在文档记录；整数除零按 §3.1 处理。
 - 支持 0 维、空张量、非连续输入（如 transpose/slice/expand 视图）、标量重载；错误消息含 op/shape/dtype/device。
 - 测试：手写边界单测 + PyTorch oracle（随机广播 shape、非连续输入、0 维、空张量、标量、各 dtype 提升组合、错误 shape 抛 `ShapeError`）。
 
 ### 3.3 一元数学运算（AR-OP-02，`ytl/ops/unary.hpp`）
 
-- 提供 `neg`、`pow`、`exp`、`log`、`sqrt`、`abs` 前向；`pow` 支持张量-张量（广播）与标量指数重载；其余为一元张量接口。
+- 在 **`namespace ytl::ops`** 提供 `ytl::ops::neg`、`ytl::ops::pow`、`ytl::ops::exp`、`ytl::ops::log`、`ytl::ops::sqrt`、`ytl::ops::abs` 前向（`log` 不得置于 `ytl::` 全局命名空间，以免与 I0 日志命名空间 `ytl::log` 冲突）；`pow` 支持张量-张量（广播）与标量指数重载；其余为一元张量接口。
 - 输出 shape/dtype/device 与输入一致（`pow` 按 promote；整数/浮点支持范围按 PyTorch 实测固定，不支持组合抛 `DTypeError`）；`neg`/`abs` 支持适合的整数/浮点 dtype（Bool 行为按 PyTorch，不支持则 `DTypeError`）；`exp/log/sqrt` 仅浮点输入（整数输入按 PyTorch 行为处理，不支持则 `DTypeError`）。
 - 边界：log/sqrt 负输入与零按 IEEE/PyTorch 产生 NaN/-Inf 等；`abs` 对最小整数（如 I32/I64 最小值）按确定性/无 UB 规则处理并记录；0 维/空/非连续输入支持。
 - 测试：前向 PyTorch oracle（0 维、非连续、边界/特殊值）+ 单测错误用例。
 
 ### 3.4 激活前向（AR-OP-03 的 I1 段，`ytl/ops/activations.hpp`）
 
-- 提供 `relu(const Tensor&)`、`sigmoid(const Tensor&)`、`tanh(const Tensor&)` 前向；GELU 不在 I1（I3 交付）。
+- 在 **`namespace ytl::ops`** 提供 `ytl::ops::relu(const Tensor&)`、`ytl::ops::sigmoid(const Tensor&)`、`ytl::ops::tanh(const Tensor&)` 前向；GELU 不在 I1（I3 交付）。
 - `relu` 支持浮点与整数 dtype（PyTorch 语义：max(x,0)）；`sigmoid`/`tanh` 仅浮点（整数输入按 PyTorch 实测/报 `DTypeError`）；输出 shape/dtype 同输入（或按 PyTorch 规则）；支持 0 维/空/非连续输入。
 - 数值稳定：sigmoid 对极大正/负输入不产生 NaN/溢出（如 tanh/分段稳定实现）；tanh 对极大值稳定；误差在容差内（F32 atol=1e-5/rtol=1e-4；F64 atol=1e-12/rtol=1e-12，可在交付说明提出依据并经 SE 确认）。
 - 测试：PyTorch 前向 oracle（含极端输入如 ±1e38/±100）+ 单测 dtype/shape/错误用例。
 
 ### 3.5 matmul 前向（AR-OP-05，`ytl/ops/matmul.hpp`）
 
-- 提供 `matmul(const Tensor&, const Tensor&)` 前向，语义对齐 PyTorch：
+- 在 **`namespace ytl::ops`** 提供 `ytl::ops::matmul(const Tensor&, const Tensor&)` 前向，语义对齐 PyTorch：
   - 1D×1D → 0 维标量（点积）；1D×2D → 前置 1 后矩阵乘并去掉前置维；2D×1D → 去掉末尾维；2D×2D → 标准矩阵乘；ND×ND（N>2）→ 批量 matmul，batch 维按广播规则；ND×1D/1D×ND 按 PyTorch 规则扩展。
   - 形状不匹配（内维不相等、batch 不可广播）抛 `ShapeError`；dtype 不一致抛 `DTypeError`；非 CPU 抛 `DeviceError`；非法 dim 不适用。
   - 空张量/0 维/非连续输入按 PyTorch 语义处理（如 0 维不能 matmul，按 PyTorch 行为抛错并在单测固定；内维为 0 的空结果有定义并按 oracle 测试）。
@@ -106,7 +113,7 @@
 
 ### 3.6 归约前向（AR-OP-06，`ytl/ops/reduce.hpp`）
 
-- 提供 `sum`、`mean`、`max`、`min`、`argmax`：
+- 在 **`namespace ytl::ops`** 提供 `ytl::ops::sum`、`ytl::ops::mean`、`ytl::ops::max`、`ytl::ops::min`、`ytl::ops::argmax`：
   - 全维归约：`sum(t)`、`mean(t)`、`max(t)`、`min(t)`、`argmax(t)` 返回 0 维 Tensor（PyTorch 全维归约结果）。
   - 指定维：`sum(t, std::int64_t dim, bool keepdim = false)` 等；多维：`sum(t, const Shape& dims, bool keepdim = false)` 等（dims 可为空表示全维？语义须与 PyTorch 对拍固定并写入文档/测试；建议空 dims 等价全维或按 PyTorch 行为，禁止歧义）。负数 dim 归一化；越界抛 `IndexError`；重复 dim 按 PyTorch 行为（去重或报错）以 oracle/单测固定。
   - `keepdim=true` 保留被归约维为 size 1；输出 shape 按 PyTorch。
@@ -212,4 +219,4 @@
 | oracle 容差累积误差（matmul/归约） | 容差集中配置；按规模放宽须说明依据并经 SE 确认，不得放宽容差掩盖缺陷 |
 | 并行开发导致接口/夹具冲突 | 先冻结本文接口与夹具命名；AR-IO-03 夹具脚本统一由阶段 1 建立骨架，后续算子按同一格式追加 |
 
-> 本文为 I1 剩余范围设计基线 v1.0（2026-12-27，SE 签发）。与 RDS/WO 的对应关系或接口命名如与既有基线冲突，以 RDS 为准并更新本文；本基线后的设计变更须走 CR 或由 SE 修订并记录。
+> 本文为 I1 剩余范围设计基线 v1.1（2026-12-27，SE 修订并记录 Q-I1-01 命名空间澄清；v1.0 见修订记录）。与 RDS/WO 的对应关系或接口命名如与既有基线冲突，以 RDS 为准并更新本文；本基线后的设计变更须走 CR 或由 SE 修订并记录。
