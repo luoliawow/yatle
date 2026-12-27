@@ -10,12 +10,12 @@
 
 | AR 编号 | 状态 | 实现摘要 | 证据（命令、日志、报告路径） | 偏差/遗留 |
 |---|---|---|---|---|
-| AR-TEN-01 | 已交付，不通过（回退开发） | DType 扩展：`cpp_type_t`、`visit_dtype`、`convert_scalar`；提升表与转换规则文档 | `include/ytl/core/dtype.hpp`、`docs/notes/dtype-promotion.md`、`docs/notes/i1-tensor-semantics.md`、`tests/tensor/test_dtype_dispatch.cpp` | BUG-001（oracle 非 PyTorch）、BUG-003（浮点→窄浮点越界 UB）、BUG-005（非法 dtype 提升）、BUG-007（错误上下文） |
-| AR-TEN-02 | 已交付 | Storage 共享/对齐/统计/`from_blob`+deleter 与 `storage_offset` 视图生命周期 | `include/ytl/core/storage.hpp`、`src/core/storage.cpp`、`tests/tensor/test_storage_offset.cpp` | 无（BUG-007 轻微错误上下文另记） |
-| AR-TEN-03 | 已交付，不通过（回退开发） | `TensorImpl` 元数据/不变量、`Device`、`Tensor` 工厂 zeros/ones/full/empty/arange/rand/randn/from_blob/from_vector/eye | `include/ytl/tensor.hpp`、`src/internal/tensor_impl.hpp`、`src/tensor/tensor.cpp`、`src/tensor/factory.cpp`、`tests/tensor/test_tensor_meta.cpp`、`test_factory.cpp` | BUG-001（oracle 非 PyTorch）、BUG-004（oracle 缺 empty/rand/randn/from_blob/from_vector 等）、BUG-006（空 shape stride 溢出误拒） |
-| AR-TEN-04 | 已交付，不通过（回退开发） | view/reshape/transpose/permute/squeeze/unsqueeze/expand/narrow/slice/contiguous/clone | `src/tensor/views.cpp`、`tests/tensor/test_views.cpp` | BUG-001（oracle 非 PyTorch）、BUG-002（空张量非零 start 的 narrow/slice 被拒）、BUG-004（缺空/0 维视图用例）、BUG-006（size≤1 stride 溢出误拒） |
-| AR-TEN-05 | 已交付，不通过（回退开发） | to/item/item<T>/copy_/fill_/clone；标量转换规则；copy_ 别名与广播安全 | `src/tensor/conversion.cpp`、`tests/tensor/test_conversion.cpp` | BUG-001（oracle 非 PyTorch）、BUG-003（F64→F32 越界转换 UB）、BUG-004（item oracle 缺失）、BUG-007（错误上下文） |
-| AR-TEN-06 | 已交付 | repr 入口 `repr()/to_string()/operator<<`，小/大/0 维/空/非连续打印 | `src/tensor/repr.cpp`、`tests/tensor/test_repr.cpp` | 无 |
+| AR-TEN-01 | 完成（复验通过） | DType 扩展：`cpp_type_t`、`visit_dtype`、`convert_scalar`；提升表与转换规则文档 | `include/ytl/core/dtype.hpp`、`docs/notes/dtype-promotion.md`、`docs/notes/i1-tensor-semantics.md`、`tests/tensor/test_dtype_dispatch.cpp` | BUG-001（oracle 非 PyTorch）、BUG-003（浮点→窄浮点越界 UB）、BUG-005（非法 dtype 提升）、BUG-007（错误上下文） |
+| AR-TEN-02 | 完成 | Storage 共享/对齐/统计/`from_blob`+deleter 与 `storage_offset` 视图生命周期 | `include/ytl/core/storage.hpp`、`src/core/storage.cpp`、`tests/tensor/test_storage_offset.cpp` | 无（BUG-007 轻微错误上下文另记） |
+| AR-TEN-03 | 完成（复验通过） | `TensorImpl` 元数据/不变量、`Device`、`Tensor` 工厂 zeros/ones/full/empty/arange/rand/randn/from_blob/from_vector/eye | `include/ytl/tensor.hpp`、`src/internal/tensor_impl.hpp`、`src/tensor/tensor.cpp`、`src/tensor/factory.cpp`、`tests/tensor/test_tensor_meta.cpp`、`test_factory.cpp` | BUG-001（oracle 非 PyTorch）、BUG-004（oracle 缺 empty/rand/randn/from_blob/from_vector 等）、BUG-006（空 shape stride 溢出误拒） |
+| AR-TEN-04 | 完成（复验通过） | view/reshape/transpose/permute/squeeze/unsqueeze/expand/narrow/slice/contiguous/clone | `src/tensor/views.cpp`、`tests/tensor/test_views.cpp` | BUG-001（oracle 非 PyTorch）、BUG-002（空张量非零 start 的 narrow/slice 被拒）、BUG-004（缺空/0 维视图用例）、BUG-006（size≤1 stride 溢出误拒） |
+| AR-TEN-05 | 完成（复验通过） | to/item/item<T>/copy_/fill_/clone；标量转换规则；copy_ 别名与广播安全 | `src/tensor/conversion.cpp`、`tests/tensor/test_conversion.cpp` | BUG-001（oracle 非 PyTorch）、BUG-003（F64→F32 越界转换 UB）、BUG-004（item oracle 缺失）、BUG-007（错误上下文） |
+| AR-TEN-06 | 完成 | repr 入口 `repr()/to_string()/operator<<`，小/大/0 维/空/非连续打印 | `src/tensor/repr.cpp`、`tests/tensor/test_repr.cpp` | 无 |
 
 ## 2. 测试与对拍结果摘要
 
@@ -53,3 +53,11 @@
 - 文档同步：README/environment/architecture/dtype-promotion/i1-tensor-semantics/devlog-0001（历史说明）+ devlog-0002 已更新。
 - CI：`main` 提交 `d462d48`（含修复提交 `ce21832`）run `52127658146` 两个 job 均 completed/success（Linux GCC16 Debug/Release + probe；Linux GCC16 ASan+UBSan）：<https://github.com/luoliawow/yatle/actions/runs/52127658146>；工作流仍未安装/依赖 PyTorch。
 - 遗留（非阻塞，SUGG-01）：`tensor.hpp` 暴露 `internal::TensorImpl` 前向声明/shared_ptr、`full/fill_/arange` 宽类型静默截断、`repr` 高 rank 递归；已在 `docs/architecture.md` 记录，后续迭代评估。
+
+## 6. SE 复验确认（2026-12-27，PR #2 merge `4d9cabb`）
+
+- 复验报告：`docs/requirements/reviews/AR-I1-tensor-recheck.md`；首轮报告：`reviews/AR-I1-tensor.md`（保留历史）。
+- SE 独立复跑结果：干净副本 `dev-debug`/`dev-release`/`ci`/`asan` 四预设 **79/79 通过**；探针与基准冒烟退出 0；独立 oracle venv 重生成夹具与入库文件逐字节一致（`backend=torch`，90 cases）；CI run `52129173118`（PR）与 `52129626184`（merge push）两个 job 均 success；CI 无 PyTorch。
+- 缺陷关闭：BUG-001～BUG-007 全部关闭；OBS-I1-01/OBS-I1-02 关闭；新增 OBS-I1-04（`resolve_shape` 对 `{0, INT64_MAX, INT64_MAX}` 的 `view`/`reshape` 仍因非零维乘积溢出误拒，非阻塞边界遗留，Dev 在 I1 下一交付前修复并补测试）、OBS-I1-05（README 仍写“等待 SE 复验”，Dev 下一轮同步）。
+- 验收结论：AR-TEN-01～AR-TEN-06 全部 **通过**，RTM 置“完成”；I1 Tensor 阶段验收关闭（I1 迭代整体验收待剩余 ops/io/bench AR 交付）。
+- 流程状态：本交付记录由 SE 补登记 + Dev Assoc. 校对，**仍待项目所有者（Dev）最终确认/署名**。

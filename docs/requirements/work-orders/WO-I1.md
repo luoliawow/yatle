@@ -3,15 +3,15 @@
 | 项 | 内容 |
 |---|---|
 | 工作令编号 | WO-I1 |
-| 版本/状态 | **v1.0 生效**（2026-12-27；覆盖已合并 Tensor 的复验与 I1 剩余范围） |
+| 版本/状态 | **v1.1 执行中**（2026-12-27；阶段 0 已完成，阶段 1～3 待 Dev 反讲后开工） |
 | 日期 | 2026-12-27 |
-| 依据 | RDS v1.0 基线（§5、§6、§9.1）；`AR-I0.md`、`AR-I1-tensor.md`；`SDD-yatle-v1.0-I1-tensor.md` v1.0（已基线）；`SDD-yatle-v1.0-basic-feature.md` v1.0 |
+| 依据 | RDS v1.0 基线（§5、§6、§9.1）；`AR-I0.md`、`AR-I1-tensor.md`、`AR-I1-tensor-recheck.md`；`SDD-yatle-v1.0-I1-tensor.md` v1.0（已基线）；`SDD-yatle-v1.0-basic-feature.md` v1.0；`SDD-yatle-v1.0-I1-ops-io.md` v1.0（设计基线） |
 | 发出人（SE） | Yatle SE |
 | 执行人（Dev） | 项目所有者 |
 | 目标周期 | 自本 WO 发出至 2027-01-28（I1 基线窗口；Tensor 已提前合并，剩余范围可在 Dev 估时确认后前移） |
 | 目标 | 关闭 BUG-001 与 I0 文档遗留；完成 I1 剩余 ops/io/oracle/benchmark 范围，满足 RDS I1 Gate 并提交 `I1-delivery.md` 申请整体验收 |
 
-> 说明：I1 Tensor 代码已通过 PR #1（merge `0632666`）合并。其中 AR-TEN-02、AR-TEN-06 已验收通过；AR-TEN-01/03/04/05 因 BUG-001（oracle 夹具为 `reference-fallback`，非 PyTorch）及 BUG-002～007（空张量视图、浮点转换 UB、oracle 覆盖缺口、非法 dtype 提升、空/单元素 stride 溢出、错误上下文）暂不通过，回退“开发”，修复后按本 WO 复审；详见 `reviews/AR-I1-tensor.md`。`SDD-yatle-v1.0-I1-ops-io.md`（ops/io/oracle/bench 设计基线）由 SE 在本 WO 发出后尽快签发；其生效前 Dev 可先做不依赖设计基线的事项（BUG-001～007、文档同步、Tensor 复验），不得自行猜测 ops/io 接口语义。
+> 说明（2026-12-27 v1.1）：I1 Tensor 首轮问题 BUG-001～007 已由 PR #2（`ce21832`，merge `4d9cabb`）修复；SE 独立复验通过（`reviews/AR-I1-tensor-recheck.md`），AR-TEN-01～06 全部置“完成”，Tensor 阶段验收关闭。新遗留 OBS-I1-04（`resolve_shape` 在 `{0,INT64_MAX,INT64_MAX}` 的 `view`/`reshape` 仍因非零维乘积溢出误拒，非阻塞边界）需在阶段 1 首个交付中修复并补测试；OBS-I1-05（README 仍写“等待 SE 复验”）由 Dev 下一轮同步。阶段 1 前 Dev 须先反讲 `SDD-yatle-v1.0-I1-ops-io.md` v1.0（设计基线，已签发）；未反讲前不得自行猜测 ops/io 接口语义。
 
 ## 1. 交付范围（本轮承诺 AR）
 
@@ -54,3 +54,8 @@
 - 澄清问题用 `Q-I1-nn`（问题→方案→Dev 建议→是否阻塞→SE 答复→记录位置）；阻塞问题不得猜测开工。
 - 不裁剪 oracle、gradcheck、单测、CI、保存/加载验证与证据可复现性；flaky 不通过。
 - 设计基线后的接口/语义/范围变更走 CR 或 SE 修订 SDD 并记录。
+
+## 5. 进展记录
+
+- **2026-12-27 阶段 0 完成**：PR #2（`fix/i1-tensor-review` → `main`，merge `4d9cabb`；修复提交 `ce21832`）修复 BUG-001～007；SE 干净副本四预设 79/79 通过；独立 oracle venv（torch 2.16.0+cpu）重生成 `backend=torch` 夹具（90 cases）与入库文件逐字节一致；CI run `52129173118`（PR）与 `52129626184`（merge push）两个 job 均 success；`AR-I1-tensor-recheck.md` 出具，AR-TEN-01～06 完成。交付记录 `deliveries/I1-tensor-delivery.md` §6 已记录复验，仍待 Dev 最终确认/署名。
+- **下一步（阶段 1）**：Dev 反讲 `SDD-yatle-v1.0-I1-ops-io.md` v1.0 并发起 `Q-I1-nn`（如有）；随后按交付顺序开始 AR-OP-01（同时修复 OBS-I1-04、关闭 AR-INF-07）→ AR-OP-02/03(relu,sigmoid,tanh) → AR-OP-05 + AR-PERF-01 → AR-OP-06 → AR-IO-01/02/03；完成后提交 `deliveries/I1-delivery.md` 申请 I1 整体验收。
