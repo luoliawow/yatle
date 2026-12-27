@@ -37,10 +37,11 @@
 
 ## 4. 元数据、连续性与视图
 
-- 0 维：`sizes={}`、`strides={}`、`numel=1`、`storage_offset=0`。
+- 0 维：`sizes={}`、`strides={}`、`numel=1`；工厂创建的 0 维张量 `storage_offset=0`，经 `narrow`/`slice`+`squeeze`（或 `reshape({})`）产生的 0 维视图可带非零 offset。
 - 空张量：任一维为 0 时 `numel=0`；`is_contiguous()` 恒为 `true`；不读取数据指针；空张量默认连续 strides 按 `stride[i] = max(size[i+1],1) * ...` 计算（0 大小维等价按 1 累计，避免无意义的 0 stride）。
 - `numel`、stride、`storage_offset + span` 计算均做溢出检查；违反不变量抛 `ShapeError`。
 - `is_contiguous()` 采用 PyTorch 规则：空张量为 true；从末维向前忽略 size=1 的维度，其余维度要求 stride 等于累计乘积。
+- `size <= 1` 维度允许携带任意非负 stride（保持 PyTorch 视图元数据）；元素遍历跳过这些维度，不把其 stride 纳入加减或乘法，因此 `slice(..., step=INT64_MAX)` 等极端 stride 下的 `fill_`/`clone`/`copy_`/`repr` 不会发生有符号溢出 UB。
 - `view` 使用 PyTorch `computeStride` 的块/尺寸 1 兼容算法；兼容则共享 Storage，不兼容抛 `ShapeError`。`reshape` 在 `view` 不兼容时先做逻辑顺序连续拷贝再 view。
 - `view/reshape` 的 `-1` 规则：最多一个 `-1`；无 -1 时乘积必须等于 `numel`；有 -1 时已知维乘积必须整除 `numel`；`numel==0` 且已知维含 0 时无法推断，抛 `ShapeError`。
 - 0 维与空张量的 view/reshape/transpose/permute/squeeze/unsqueeze/expand/narrow/slice 均有单测与 oracle 覆盖；空张量视图不触碰数据。
@@ -60,7 +61,8 @@
   - 支持把 `src` 广播到 `*this` 的 shape（右对齐，允许前导维缺失与 size=1 维），不兼容或源 rank 更大抛 `ShapeError`；
   - 支持 dtype 转换；
   - `&src == this` 或共享同一 `TensorImpl` 时直接返回 `*this`；
-  - 源/目标底层 Storage 指针相同时（含重叠视图、转置视图），先将源按逻辑顺序复制到临时连续 Tensor，再写入目标，避免读写重叠污染；
+  - 别名检测按源/目标 `Storage` 字节区间 `[data, data+nbytes)` 的包围盒是否相交判定（使用无符号地址计算）：同一 Storage 的重叠视图、转置视图，以及来自不同 `from_blob` 包装但外部内存区间重叠的别名都会先将源按逻辑顺序复制到临时连续 Tensor，再写入目标，避免读写重叠污染；
+  - 若两个外部 `from_blob` 区间实际不重叠但字节包围盒相交，会保守走临时拷贝（正确性优先）；调用方仍须保证外部 `from_blob` 内存有效且生命周期覆盖所有别名；
   - 返回 `*this`。
 - `fill_(value)` 转换标量后按逻辑布局写入所有元素；非连续/0 维/空张量安全；返回 `*this`。
 

@@ -559,6 +559,27 @@ std::int64_t scalar_to_int64(const Scalar &value) {
       value);
 }
 
+bool storages_overlap(const Storage &lhs, const Storage &rhs) noexcept {
+  const void *lhs_data = lhs.data();
+  const void *rhs_data = rhs.data();
+  if (lhs_data == nullptr || rhs_data == nullptr) {
+    return false;
+  }
+  const auto lhs_begin = reinterpret_cast<std::uintptr_t>(lhs_data);
+  const auto rhs_begin = reinterpret_cast<std::uintptr_t>(rhs_data);
+  const auto saturating_end = [](std::uintptr_t begin, std::size_t bytes) {
+    constexpr auto max_address =
+        std::numeric_limits<std::uintptr_t>::max();
+    if (bytes > max_address - begin) {
+      return max_address;
+    }
+    return begin + bytes;
+  };
+  const std::uintptr_t lhs_end = saturating_end(lhs_begin, lhs.nbytes());
+  const std::uintptr_t rhs_end = saturating_end(rhs_begin, rhs.nbytes());
+  return lhs_begin < rhs_end && rhs_begin < lhs_end;
+}
+
 TensorImplPtr copy_tensor_contiguous(const TensorImpl &src,
                                      DType target_dtype, const char *op) {
   check_dtype(target_dtype, src.sizes, src.device, op);

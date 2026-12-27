@@ -297,3 +297,29 @@ TEST(Conversion, CloneDeepCopyBasics) {
   EXPECT_EQ(scalar_clone.item<std::int32_t>(), 7);
   EXPECT_NE(scalar_clone.data_ptr(), scalar.data_ptr());
 }
+
+TEST(Conversion, CopyFromBlobOverlappingExternalAliases) {
+  alignas(64) std::int32_t buffer[6] = {1, 2, 3, 4, 5, 6};
+  auto destination = ytl::from_blob(buffer + 1, {4}, ytl::DType::I32);
+  auto source = ytl::from_blob(buffer, {4}, ytl::DType::I32);
+  destination.copy_(source);
+  EXPECT_EQ(ytl::test::flat_values<std::int32_t>(destination),
+            (std::vector<std::int32_t>{1, 2, 3, 4}));
+  EXPECT_EQ(std::vector<std::int32_t>(buffer, buffer + 6),
+            (std::vector<std::int32_t>{1, 1, 2, 3, 4, 6}));
+
+  alignas(64) std::int32_t same_base[4] = {10, 20, 30, 40};
+  auto destination_same = ytl::from_blob(same_base, {4}, ytl::DType::I32);
+  auto source_same = ytl::from_blob(same_base, {4}, ytl::DType::I32);
+  destination_same.copy_(source_same);
+  EXPECT_EQ(std::vector<std::int32_t>(same_base, same_base + 4),
+            (std::vector<std::int32_t>{10, 20, 30, 40}));
+
+  alignas(64) std::int32_t left[4] = {1, 2, 3, 4};
+  alignas(64) std::int32_t right[4] = {5, 6, 7, 8};
+  auto destination_disjoint = ytl::from_blob(left, {4}, ytl::DType::I32);
+  auto source_disjoint = ytl::from_blob(right, {4}, ytl::DType::I32);
+  destination_disjoint.copy_(source_disjoint);
+  EXPECT_EQ(std::vector<std::int32_t>(left, left + 4),
+            (std::vector<std::int32_t>{5, 6, 7, 8}));
+}

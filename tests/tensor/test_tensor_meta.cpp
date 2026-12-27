@@ -111,3 +111,22 @@ TEST(TensorMeta, NegativeDimensionsNormalizedAndOutOfRangeRejected) {
   EXPECT_THROW((void)scalar.slice(0, 0, 1), ytl::IndexError);
   EXPECT_THROW((void)scalar.permute({0}), ytl::ShapeError);
 }
+
+TEST(TensorMeta, ZeroDimViewsMayCarryNonZeroStorageOffset) {
+  auto line = ytl::from_vector(std::vector<int>{10, 20, 30}, {3});
+  auto sliced_scalar = line.slice(0, 1, 2).squeeze();
+  EXPECT_EQ(sliced_scalar.dim(), 0);
+  EXPECT_EQ(sliced_scalar.numel(), 1);
+  EXPECT_EQ(sliced_scalar.storage_offset(), 1);
+  EXPECT_EQ(sliced_scalar.item<std::int32_t>(), 20);
+
+  auto narrowed_scalar = line.narrow(0, 2, 1).squeeze();
+  EXPECT_EQ(narrowed_scalar.dim(), 0);
+  EXPECT_EQ(narrowed_scalar.storage_offset(), 2);
+  EXPECT_EQ(narrowed_scalar.item<std::int32_t>(), 30);
+
+  auto reshaped_scalar = line.slice(0, 1, 2).reshape({});
+  EXPECT_EQ(reshaped_scalar.dim(), 0);
+  EXPECT_EQ(reshaped_scalar.storage_offset(), 1);
+  EXPECT_EQ(reshaped_scalar.item<std::int32_t>(), 20);
+}

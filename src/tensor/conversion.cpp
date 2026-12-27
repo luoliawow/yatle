@@ -100,10 +100,9 @@ Tensor &Tensor::copy_(const Tensor &src) {
 
   const internal::TensorImpl *source_ptr = &source;
   std::shared_ptr<internal::TensorImpl> temporary;
-  if (dst.storage.data() != nullptr &&
-      source.storage.data() == dst.storage.data()) {
-    // Safe temporary strategy for overlapping views of the same storage
-    // (including transposed/negatively-offset slices).
+  if (internal::storages_overlap(dst.storage, source.storage)) {
+    // Safe temporary strategy for overlapping views of the same storage and
+    // for distinct from_blob wrappers whose external byte ranges overlap.
     temporary = internal::copy_tensor_contiguous(source, source.dtype,
                                                  "Tensor::copy_");
     source_ptr = temporary.get();

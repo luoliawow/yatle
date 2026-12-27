@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <limits>
+#include <string>
 #include <vector>
 
 #include "test_utils.hpp"
@@ -347,4 +349,84 @@ TEST(Views, EmptyTensorViewsDoNotAccessData) {
   EXPECT_EQ(contiguous.shape(), (ytl::Shape{3, 0, 2}));
   EXPECT_EQ(contiguous.numel(), 0);
   EXPECT_EQ(contiguous.data_ptr(), nullptr);
+}
+
+TEST(Views, ExtremeStrideSizeOneDimensionsDoNotOverflow) {
+  const auto max = std::numeric_limits<std::int64_t>::max();
+  auto base = ytl::from_vector(std::vector<int>{0, 1, 2, 3, 4, 5}, {2, 3});
+  auto extreme = base.slice(1, 0, 3, max);
+  ASSERT_EQ(extreme.shape(), (ytl::Shape{2, 1}));
+  ASSERT_EQ(extreme.strides(), (ytl::Shape{3, max}));
+  ASSERT_EQ(extreme.storage_offset(), 0);
+  EXPECT_EQ(ytl::test::flat_values<int>(extreme), (std::vector<int>{0, 3}));
+
+  auto copied = ytl::zeros({2, 1}, ytl::DType::I32);
+  copied.copy_(extreme);
+  EXPECT_EQ(ytl::test::flat_values<std::int32_t>(copied),
+            (std::vector<std::int32_t>{0, 3}));
+
+  auto cloned = extreme.clone();
+  EXPECT_EQ(cloned.shape(), (ytl::Shape{2, 1}));
+  EXPECT_EQ(cloned.strides(), (ytl::Shape{1, 1}));
+  EXPECT_EQ(ytl::test::flat_values<int>(cloned), (std::vector<int>{0, 3}));
+  EXPECT_EQ(ytl::to_string(extreme),
+            "tensor(shape=[2, 1], dtype=I32, device=CPU, data=[[0], [3]])");
+
+  extreme.fill_(9);
+  EXPECT_EQ(ytl::test::flat_values<int>(base),
+            (std::vector<int>{9, 1, 2, 9, 4, 5}));
+  EXPECT_EQ(ytl::test::flat_values<int>(extreme.clone()),
+            (std::vector<int>{9, 9}));
+  EXPECT_EQ(ytl::to_string(extreme),
+            "tensor(shape=[2, 1], dtype=I32, device=CPU, data=[[9], [9]])");
+
+  // Extreme stride with a non-zero storage_offset.
+  auto base_offset =
+      ytl::from_vector(std::vector<int>{0, 1, 2, 3, 4, 5}, {2, 3});
+  auto extreme_offset = base_offset.slice(1, 1, 3, max);
+  ASSERT_EQ(extreme_offset.shape(), (ytl::Shape{2, 1}));
+  ASSERT_EQ(extreme_offset.strides(), (ytl::Shape{3, max}));
+  ASSERT_EQ(extreme_offset.storage_offset(), 1);
+  EXPECT_EQ(ytl::test::flat_values<int>(extreme_offset),
+            (std::vector<int>{1, 4}));
+  EXPECT_EQ(ytl::to_string(extreme_offset),
+            "tensor(shape=[2, 1], dtype=I32, device=CPU, data=[[1], [4]])");
+  extreme_offset.fill_(8);
+  EXPECT_EQ(ytl::test::flat_values<int>(base_offset),
+            (std::vector<int>{0, 8, 2, 3, 8, 5}));
+
+  // narrow and unsqueeze must not traverse the extreme size-1 stride.
+  auto narrowed = extreme.narrow(0, 0, 2);
+  EXPECT_EQ(narrowed.strides(), (ytl::Shape{3, max}));
+  auto narrowed_copy = ytl::zeros({2, 1}, ytl::DType::I32);
+  narrowed_copy.copy_(narrowed);
+  EXPECT_EQ(ytl::test::flat_values<std::int32_t>(narrowed_copy),
+            (std::vector<std::int32_t>{9, 9}));
+  narrowed.fill_(11);
+  EXPECT_EQ(ytl::test::flat_values<int>(base),
+            (std::vector<int>{11, 1, 2, 11, 4, 5}));
+
+  auto unsqueezed = extreme.unsqueeze(0);
+  EXPECT_EQ(unsqueezed.shape(), (ytl::Shape{1, 2, 1}));
+  EXPECT_EQ(unsqueezed.strides(), (ytl::Shape{6, 3, max}));
+  auto unsqueezed_copy = ytl::zeros({1, 2, 1}, ytl::DType::I32);
+  unsqueezed_copy.copy_(unsqueezed);
+  EXPECT_EQ(ytl::test::flat_values<std::int32_t>(unsqueezed_copy),
+            (std::vector<std::int32_t>{11, 11}));
+  EXPECT_EQ(ytl::test::flat_values<int>(unsqueezed.clone()),
+            (std::vector<int>{11, 11}));
+  EXPECT_EQ(ytl::to_string(unsqueezed),
+            "tensor(shape=[1, 2, 1], dtype=I32, device=CPU, "
+            "data=[[[11], [11]]])");
+  unsqueezed.fill_(12);
+  EXPECT_EQ(ytl::test::flat_values<int>(base),
+            (std::vector<int>{12, 1, 2, 12, 4, 5}));
+  auto middle_singleton = extreme.unsqueeze(1);
+  EXPECT_EQ(middle_singleton.shape(), (ytl::Shape{2, 1, 1}));
+  EXPECT_EQ(middle_singleton.strides(), (ytl::Shape{3, max, max}));
+  EXPECT_EQ(ytl::test::flat_values<int>(middle_singleton),
+            (std::vector<int>{12, 12}));
+  middle_singleton.fill_(13);
+  EXPECT_EQ(ytl::test::flat_values<int>(base),
+            (std::vector<int>{13, 1, 2, 13, 4, 5}));
 }

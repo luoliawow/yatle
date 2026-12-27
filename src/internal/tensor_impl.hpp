@@ -123,6 +123,8 @@ void fill_scalar_impl(const TensorImpl &impl, const Scalar &value);
 // Copy helpers preserve dtype conversion rules; copy_tensor_like preserves
 // dense non-overlapping strides (PyTorch preserve_format behaviour) and
 // otherwise falls back to contiguous layout.
+[[nodiscard]] bool storages_overlap(const Storage &lhs,
+                                    const Storage &rhs) noexcept;
 [[nodiscard]] TensorImplPtr copy_tensor_like(const TensorImpl &src,
                                              DType target_dtype,
                                              const char *op);
@@ -145,18 +147,30 @@ void for_each_logical_index(const TensorImpl &impl, Fn &&fn) {
   while (true) {
     fn(index, offset);
     std::ptrdiff_t d = static_cast<std::ptrdiff_t>(ndim) - 1;
+    bool advanced = false;
     while (d >= 0) {
       const auto ud = static_cast<std::size_t>(d);
-      ++index[ud];
-      offset += impl.strides[ud];
-      if (index[ud] < impl.sizes[ud]) {
+      const std::int64_t size = impl.sizes[ud];
+      // Size <= 1 dimensions never advance logically and may carry an
+      // arbitrary (possibly extreme) stride. Skip them entirely so that
+      // stride arithmetic cannot overflow.
+      if (size <= 1) {
+        --d;
+        continue;
+      }
+      if (index[ud] + 1 < size) {
+        ++index[ud];
+        offset += impl.strides[ud];
+        advanced = true;
         break;
       }
-      offset -= index[ud] * impl.strides[ud];
+      // Wrap this dimension: subtract only the validated (size - 1) * stride
+      // contribution instead of adding/subtracting size * stride.
+      offset -= (size - 1) * impl.strides[ud];
       index[ud] = 0;
       --d;
     }
-    if (d < 0) {
+    if (!advanced) {
       break;
     }
   }
@@ -179,20 +193,27 @@ void for_each_offset_pair(const TensorImpl &lhs, const TensorImpl &rhs,
   while (true) {
     fn(lhs_offset, rhs_offset);
     std::ptrdiff_t d = static_cast<std::ptrdiff_t>(ndim) - 1;
+    bool advanced = false;
     while (d >= 0) {
       const auto ud = static_cast<std::size_t>(d);
-      ++index[ud];
-      lhs_offset += lhs.strides[ud];
-      rhs_offset += rhs.strides[ud];
-      if (index[ud] < lhs.sizes[ud]) {
+      const std::int64_t size = lhs.sizes[ud];
+      if (size <= 1) {
+        --d;
+        continue;
+      }
+      if (index[ud] + 1 < size) {
+        ++index[ud];
+        lhs_offset += lhs.strides[ud];
+        rhs_offset += rhs.strides[ud];
+        advanced = true;
         break;
       }
-      lhs_offset -= index[ud] * lhs.strides[ud];
-      rhs_offset -= index[ud] * rhs.strides[ud];
+      lhs_offset -= (size - 1) * lhs.strides[ud];
+      rhs_offset -= (size - 1) * rhs.strides[ud];
       index[ud] = 0;
       --d;
     }
-    if (d < 0) {
+    if (!advanced) {
       break;
     }
   }
