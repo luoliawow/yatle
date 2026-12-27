@@ -3,9 +3,9 @@
 | 项 | 内容 |
 |---|---|
 | 文档编号 | YATLE-SDD-I1-TEN-001 |
-| 版本/状态 | **v0.1 评审稿（待 SE 评审/基线）** |
+| 版本/状态 | **v1.0（设计基线，已锁定）** |
 | 日期 | 2026-12-27 |
-| 依据 | RDS v1.0 基线（SR-TEN-01～04、AR-TEN-01～06、SR-SYS-03/05、SR-OP-01/02/03/05/06、SR-IO-01/02、SR-PERF-01）；`SDD-yatle-v1.0-I0.md`；`SDD-yatle-v1.0-basic-feature.md`（v1.0 设计基线）；`docs/architecture.md` |
+| 依据 | RDS v1.0 基线（SR-TEN-01～04、AR-TEN-01～06、SR-SYS-03/05、SR-OP-01/02/03/05/06、SR-IO-01/02、SR-PERF-01）；`SDD-yatle-v1.0-I0.md`；`SDD-yatle-v1.0-basic-feature.md`（v1.0 设计基线）；`docs/architecture.md`；SE 2026-12-27 补充命名约定说明并确认“可以基线” |
 | 适用范围 | 迭代 I1 的 Tensor 模块（AR-TEN-01～06）；同时定义 ops/io/bench 消费 Tensor 的公共接口边界 |
 | 变更规则 | 本稿经 SE 评审基线后，设计变更须走 CR 或由 SE 修订并记录 |
 
@@ -151,6 +151,8 @@ I0 已提供 `DType` 枚举（F32/F64/I64/I32/Bool）、`itemsize/name/is_floati
 
 ### 3.6 转换、拷贝与标量提取（AR-TEN-05）
 
+**命名约定（PyTorch 对齐）**：尾部下划线表示**原地（in-place）操作**，直接修改当前张量数据并返回 `*this`（如 `copy_`、`fill_`，后续 `add_`/`mul_`/`zero_` 等沿用同一规则）；不带下划线的接口为非原地操作，返回新张量或只读结果（如 `clone()`、`to(...)`、`item()`）。该约定与 RDS v1.0 / RTM 已基线术语（`SR-TEN-03`、`AR-TEN-05` 中的 `copy_`、`fill_`）一致，避免调用方误判是否会修改源张量。
+
 | 接口 | 语义要点 |
 |---|---|
 | `to(DType dtype)` / `to(Device device)` | 返回目标 dtype/device 的 Tensor；v1.0 仅 CPU，非 CPU 抛 `DeviceError`；dtype 转换规则见 §3.1；是否共享/复制在单测与 oracle 固定，默认返回新 Tensor（源不变） |
@@ -219,4 +221,4 @@ Oracle 策略（AR-IO-03 配合）：Python 离线工具链（I1 建立独立 ve
 | TensorImpl 与 I2 autograd 的扩展点 | I1 保持元数据封装；预留内部挂接点，避免公共 API 提前暴露 |
 | oracle 环境与网络/夹具可复现性（I1 起） | 建独立离线 venv、固定 seed、夹具入库、容差配置集中；CI 不装 torch |
 
-> 待 SE/Dev 确认后，本文转为 I1 Tensor 设计基线；与 RDS/WO 的对应关系、接口命名如与既有基线冲突，以 RDS 为准并更新本文。
+> 本文为 I1 Tensor 设计基线（v1.0，2026-12-27 SE 确认“可以基线”）。与 RDS/WO 的对应关系、接口命名如与既有基线冲突，以 RDS 为准；本基线后的设计变更须走 CR 或由 SE 修订并记录。
