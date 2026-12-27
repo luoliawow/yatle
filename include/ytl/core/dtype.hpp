@@ -1,8 +1,15 @@
 #pragma once
 
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <string>
 #include <string_view>
+#include <type_traits>
+#include <utility>
+
+#include "ytl/core/error.hpp"
 
 namespace ytl {
 
@@ -71,7 +78,7 @@ enum class DType : std::uint8_t { F32, F64, I64, I32, Bool };
 //   Bool/I32 + I64 -> I64
 //   Bool + I32 -> I32
 //   Bool + Bool -> Bool
-// Explicit conversions (to()) are controlled separately by tensor operations.
+// Explicit conversions (Tensor::to / copy_ / fill_) use convert_scalar below.
 [[nodiscard]] constexpr DType promote(DType lhs, DType rhs) noexcept {
   if (lhs == rhs) {
     return lhs;
@@ -110,5 +117,82 @@ template <> struct DTypeOf<bool> {
 };
 
 template <typename T> inline constexpr DType dtype_of_v = DTypeOf<T>::value;
+
+// Maps a compile-time DType back to the storage C++ type.
+template <DType D> struct CppTypeOf;
+
+template <> struct CppTypeOf<DType::F32> {
+  using type = float;
+};
+template <> struct CppTypeOf<DType::F64> {
+  using type = double;
+};
+template <> struct CppTypeOf<DType::I64> {
+  using type = std::int64_t;
+};
+template <> struct CppTypeOf<DType::I32> {
+  using type = std::int32_t;
+};
+template <> struct CppTypeOf<DType::Bool> {
+  using type = bool;
+};
+
+template <DType D> using cpp_type_t = typename CppTypeOf<D>::type;
+
+// Dispatches to a visitor with a default-constructed value of the C++ storage
+// type matching dtype. Invalid dtype values throw DTypeError.
+template <typename Visitor>
+decltype(auto) visit_dtype(DType dtype, Visitor &&visitor) {
+  switch (dtype) {
+  case DType::F32:
+    return std::forward<Visitor>(visitor)(float{});
+  case DType::F64:
+    return std::forward<Visitor>(visitor)(double{});
+  case DType::I64:
+    return std::forward<Visitor>(visitor)(std::int64_t{});
+  case DType::I32:
+    return std::forward<Visitor>(visitor)(std::int32_t{});
+  case DType::Bool:
+    return std::forward<Visitor>(visitor)(bool{});
+  }
+  throw DTypeError("dtype::visit", "invalid dtype value", {},
+                   std::to_string(static_cast<unsigned>(dtype)));
+}
+
+// Explicit scalar conversion rules shared by Tensor::to, copy_, fill_ and
+// factory scalar arguments:
+//   - to Bool: value != 0 (NaN compares unequal to 0, hence true);
+//   - from Bool: false -> 0, true -> 1;
+//   - float -> integer: truncate toward zero, clamp to target range; NaN -> 0;
+//   - integer -> integer: deterministic two's-complement modulo 2^width;
+//   - all other arithmetic pairs use static_cast semantics.
+template <typename To, typename From>
+  requires(std::is_arithmetic_v<To> && std::is_arithmetic_v<From>)
+[[nodiscard]] inline To convert_scalar(From value) noexcept {
+  if constexpr (std::is_same_v<To, bool>) {
+    return value != static_cast<From>(0);
+  } else if constexpr (std::is_same_v<From, bool>) {
+    return static_cast<To>(value ? 1 : 0);
+  } else if constexpr (std::is_integral_v<To> &&
+                       std::is_floating_point_v<From>) {
+    if (std::isnan(value)) {
+      return To{0};
+    }
+    const long double wide = static_cast<long double>(value);
+    constexpr long double low =
+        static_cast<long double>(std::numeric_limits<To>::lowest());
+    constexpr long double high =
+        static_cast<long double>(std::numeric_limits<To>::max());
+    if (wide <= low) {
+      return std::numeric_limits<To>::lowest();
+    }
+    if (wide >= high) {
+      return std::numeric_limits<To>::max();
+    }
+    return static_cast<To>(std::trunc(wide));
+  } else {
+    return static_cast<To>(value);
+  }
+}
 
 } // namespace ytl

@@ -131,6 +131,14 @@ std::size_t Storage::nbytes() const noexcept {
   return state_ ? state_->nbytes : 0;
 }
 
+std::size_t Storage::numel() const noexcept {
+  if (!state_) {
+    return 0;
+  }
+  const std::size_t element_size = itemsize(state_->dtype);
+  return element_size == 0 ? 0 : state_->nbytes / element_size;
+}
+
 DType Storage::dtype() const noexcept {
   return state_ ? state_->dtype : DType::F32;
 }
