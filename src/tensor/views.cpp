@@ -156,9 +156,13 @@ Tensor Tensor::unsqueeze(std::int64_t dim) const {
   std::int64_t inserted_stride = 1;
   if (normalized < rank) {
     const auto source = static_cast<std::size_t>(normalized);
-    inserted_stride = internal::checked_mul(
-        impl.sizes[source], impl.strides[source], "Tensor::unsqueeze",
-        impl.sizes, impl.dtype, impl.device);
+    inserted_stride =
+        impl.numel == 0
+            ? internal::saturating_mul(impl.sizes[source],
+                                       impl.strides[source])
+            : internal::checked_mul(impl.sizes[source],
+                                    impl.strides[source], "Tensor::unsqueeze",
+                                    impl.sizes, impl.dtype, impl.device);
   }
   Shape new_sizes = impl.sizes;
   Shape new_strides = impl.strides;
@@ -253,12 +257,19 @@ Tensor Tensor::narrow(std::int64_t dim, std::int64_t start,
   }
   Shape new_sizes = impl.sizes;
   new_sizes[axis] = length;
-  const std::int64_t delta = internal::checked_mul(
-      start_normalized, impl.strides[axis], "Tensor::narrow", impl.sizes,
-      impl.dtype, impl.device);
-  const std::int64_t offset = internal::checked_add(
-      impl.storage_offset, delta, "Tensor::narrow", impl.sizes, impl.dtype,
-      impl.device);
+  const bool result_empty = impl.numel == 0 || length == 0;
+  const std::int64_t delta =
+      result_empty
+          ? internal::saturating_mul(start_normalized, impl.strides[axis])
+          : internal::checked_mul(start_normalized, impl.strides[axis],
+                                  "Tensor::narrow", impl.sizes, impl.dtype,
+                                  impl.device);
+  const std::int64_t offset =
+      result_empty
+          ? internal::saturating_add(impl.storage_offset, delta)
+          : internal::checked_add(impl.storage_offset, delta,
+                                  "Tensor::narrow", impl.sizes, impl.dtype,
+                                  impl.device);
   return make_view(impl, std::move(new_sizes), impl.strides, offset,
                    "Tensor::narrow");
 }
@@ -305,15 +316,22 @@ Tensor Tensor::slice(std::int64_t dim, std::int64_t start, std::int64_t stop,
   Shape new_sizes = impl.sizes;
   new_sizes[axis] = count;
   Shape new_strides = impl.strides;
-  new_strides[axis] = internal::checked_mul(
-      impl.strides[axis], step, "Tensor::slice", impl.sizes, impl.dtype,
-      impl.device);
-  const std::int64_t delta = internal::checked_mul(
-      begin, impl.strides[axis], "Tensor::slice", impl.sizes, impl.dtype,
-      impl.device);
-  const std::int64_t offset = internal::checked_add(
-      impl.storage_offset, delta, "Tensor::slice", impl.sizes, impl.dtype,
-      impl.device);
+  new_strides[axis] =
+      count <= 1
+          ? internal::saturating_mul(impl.strides[axis], step)
+          : internal::checked_mul(impl.strides[axis], step, "Tensor::slice",
+                                  impl.sizes, impl.dtype, impl.device);
+  const bool result_empty = impl.numel == 0 || count == 0;
+  const std::int64_t delta =
+      result_empty ? internal::saturating_mul(begin, impl.strides[axis])
+                   : internal::checked_mul(begin, impl.strides[axis],
+                                           "Tensor::slice", impl.sizes,
+                                           impl.dtype, impl.device);
+  const std::int64_t offset =
+      result_empty
+          ? internal::saturating_add(impl.storage_offset, delta)
+          : internal::checked_add(impl.storage_offset, delta, "Tensor::slice",
+                                  impl.sizes, impl.dtype, impl.device);
   return make_view(impl, std::move(new_sizes), std::move(new_strides), offset,
                    "Tensor::slice");
 }

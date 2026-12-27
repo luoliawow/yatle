@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string>
 
 #include "ytl/core/error.hpp"
 #include "ytl/core/storage.hpp"
@@ -66,12 +67,28 @@ TEST(Storage, FromBlobUsesDeleterOnce) {
   EXPECT_EQ(freed, raw);
 }
 
-TEST(Storage, InvalidArgumentsThrow) {
+TEST(Storage, InvalidArgumentsThrowWithContext) {
   std::uint8_t buffer[16]{};
   EXPECT_THROW((void)ytl::Storage::from_blob(nullptr, 16, ytl::DType::F32),
                ytl::ShapeError);
   EXPECT_THROW((void)ytl::Storage::from_blob(buffer, 3, ytl::DType::F32),
                ytl::ShapeError);
-  EXPECT_THROW((void)ytl::Storage::allocate(16, static_cast<ytl::DType>(99)),
-               ytl::DTypeError);
+  const auto invalid = static_cast<ytl::DType>(99);
+  try {
+    (void)ytl::Storage::allocate(16, invalid);
+    FAIL() << "expected DTypeError";
+  } catch (const ytl::DTypeError &error) {
+    EXPECT_EQ(error.op(), "storage::allocate");
+    EXPECT_EQ(error.dtype(), "Unknown(99)");
+    EXPECT_NE(std::string(error.what()).find("dtype=Unknown(99)"),
+              std::string::npos);
+  }
+  try {
+    (void)ytl::Storage::from_blob(buffer, 16, invalid);
+    FAIL() << "expected DTypeError";
+  } catch (const ytl::DTypeError &error) {
+    EXPECT_EQ(error.op(), "storage::from_blob");
+    EXPECT_EQ(error.dtype(), "Unknown(99)");
+    EXPECT_NE(std::string(error.what()).find("99"), std::string::npos);
+  }
 }

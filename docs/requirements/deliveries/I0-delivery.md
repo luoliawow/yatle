@@ -3,20 +3,20 @@
 - 提交范围（commit/tag）：`002ea5a`（core 框架 + I0 门禁）、`a758ce7`（CMake 检查模块化/compile_commands/basic SDD 基线），经 PR #1 合并至 `main`（merge `0632666`）
 - 迭代目标与承诺 AR：I0 工具链与工程底座，AR-INF-01～AR-INF-08
 - 环境（实测，详见 `docs/environment.md`）：WSL2 Arch Linux x86_64；`g++ 16.2.1 20260810`；CMake `4.5.2`；Ninja `1.13.2`；Python `3.14.10`；Git `2.98.0`；GoogleTest `1.18.0`、Google Benchmark `1.10.0`（系统包）；CPU Ryzen 7 9800X3D；GPU RTX 5070 Ti 仅记录
-- 登记说明：本文件由 SE 依据 Dev（Yatle Dev Assoc.）2026-12-27 交接与仓库/CI 实测证据补登记；原 `I0-delivery.md` 未在合并前提交。**待 Dev 确认/更正**，不视为 Dev 署名交付说明。
+- 登记说明：本文件由 SE 依据 Dev（Yatle Dev Assoc.）2026-12-27 交接与仓库/CI 实测证据补登记；原 `I0-delivery.md` 未在合并前提交。Dev Assoc. 已按 2026-12-27 仓库状态完成 OBS-I0-01/OBS-I0-02 文档校对与补充（见 §5 与本轮提交 `ce21832`），**最终待 Dev 确认/署名**。
 
 ## 1. 逐 AR 交付情况
 
 | AR 编号 | 状态 | 实现摘要 | 证据（命令、日志、报告路径） | 偏差/遗留 |
 |---|---|---|---|---|
-| AR-INF-01 | 完成 | CMake 4.x + Ninja、C++26、`-Wall -Wextra -Wpedantic -Werror`、无 `-ffast-math`；预设 `dev-debug`/`dev-release`/`asan`/`ci`；库/测试/探针/基准 target | `CMakeLists.txt`、`CMakePresets.json`、`README.md`；SE 在 `git archive` 干净副本复跑四预设构建 + `ctest` 通过（73/73） | README 状态文字过时（仍写 I0 进行中） |
+| AR-INF-01 | 完成 | CMake 4.x + Ninja、C++26、`-Wall -Wextra -Wpedantic -Werror`、无 `-ffast-math`；预设 `dev-debug`/`dev-release`/`asan`/`ci`；库/测试/探针/基准 target | `CMakeLists.txt`、`CMakePresets.json`、`README.md`；SE 在 `git archive` 干净副本复跑四预设构建 + `ctest` 通过（73/73）；OBS-I0-01 已同步后本地四预设 79/79（`ce21832`） | —（README 状态文字已更新） |
 | AR-INF-02 | 完成 | `yatle_probe`（15 项特性实测）；四个独立实验开关默认 OFF；全关配置通过；ADR-0001/0002 | `tools/probe/yatle_probe.cpp`、`docs/cpp26-support.md`、`docs/adr/ADR-0001-toolchain.md`、`docs/adr/ADR-0002-cpp26-features.md`；SE 复跑探针退出 0；四开关分别 ON 与全 ON 配置/构建/测试均通过（73/73） | `std::execution::just` 不可用（如实记录，不依赖） |
-| AR-INF-03 | 完成 | GoogleTest/CTest（73 tests）、Google Benchmark 冒烟、GitHub Actions（Arch GCC16 容器，Debug/Release + 独立 ASan+UBSan，无 torch）、Dockerfile | `.github/workflows/ci.yml`、`Dockerfile`；SE 复跑四预设 73/73（含 ASan+UBSan）；CI run 52117553959 两个 job 均 completed/success：<https://github.com/luoliawow/yatle/actions/runs/52117553959> | CI 日志 artifact 未由 SE 下载逐字节核验；README/environment 中“CI 尚未运行”表述过时 |
+| AR-INF-03 | 完成 | GoogleTest/CTest（SE 复核时 73 tests，2026-12-27 检视修复后 79 tests）、Google Benchmark 冒烟、GitHub Actions（Arch GCC16 容器，Debug/Release + 独立 ASan+UBSan，无 torch）、Dockerfile | `.github/workflows/ci.yml`、`Dockerfile`；SE 复跑四预设 73/73（含 ASan+UBSan）；CI run 52117553959 两个 job 均 completed/success：<https://github.com/luoliawow/yatle/actions/runs/52117553959>；`environment.md` 已记录 CI 与 oracle 约束 | CI 日志 artifact 未由 SE 下载逐字节核验；README/environment 中“CI 尚未运行”表述已更新 |
 | AR-INF-04 | 完成 | `ytl::Error` + ShapeError/DTypeError/DeviceError/IOError/IndexError；统一上下文格式；`parse_u64` 返回 `std::expected`；`YTL_CHECK`/`YTL_ASSERT` | `include/ytl/core/error.hpp`、`src/core/error.cpp`、`tests/core/test_error.cpp`；SE 复跑通过 | — |
 | AR-INF-05 | 完成 | `ytl::log` error/warn/info/debug，`std::format`/`std::print`，stderr、mutex、编译期 debug 开关 | `include/ytl/core/log.hpp`、`src/core/log.cpp`、`tests/core/test_log.cpp`；Release 无 debug 输出测试通过 | — |
 | AR-INF-06 | 完成 | `ytl::rng` manual_seed/Generator/均匀/正态/状态保存恢复；`std::philox4x64` | `include/ytl/core/rng.hpp`、`src/core/rng.cpp`、`tests/core/test_rng.cpp`；Tensor `rand/randn` 已统一接入默认生成器（`Factory.RandAndRandnUseDefaultGenerator`） | 不要求与 PyTorch RNG 逐位一致（ADR-0002） |
 | AR-INF-07 | 开发（跨 I0–I1，未完成） | 架构分层、公共/内部头边界、依赖检查命令、新增算子接入清单 | `docs/architecture.md`、`docs/notes/adding-an-op-checklist.md`、`include/ytl/ytl.h`；SE 执行头边界/`using namespace std`/`-ffast-math` 检查通过 | 清单需在 AR-OP-01 交付时实际使用并复核；按 RDS 跨迭代 AR 最后一段验收后置“完成” |
-| AR-INF-08 | 完成 | README、docs/adr、docs/notes、协作文档模板（BR/CR/交付/验收/澄清）、devlog #1 | `README.md`、`docs/requirements/templates/*`、`docs/notes/devlog-0001.md`、`docs/adr/ADR-0001/0002`、`reviews/BR-001.md` | README/environment/devlog 中若干状态文字需随 I1 更新（见 OBS-I0-01）；原 I0 交付说明缺失（本文件补登记） |
+| AR-INF-08 | 完成 | README、docs/adr、docs/notes、协作文档模板（BR/CR/交付/验收/澄清）、devlog #1/#2 | `README.md`、`docs/requirements/templates/*`、`docs/notes/devlog-0001.md`、`docs/notes/devlog-0002.md`、`docs/adr/ADR-0001/0002`、`reviews/BR-001.md` | OBS-I0-01 状态文字已同步（README/environment/architecture/devlog #2）；I0 交付说明由 SE 补登记、Dev Assoc. 已校对，待 Dev 最终确认 |
 
 ## 2. 测试与对拍结果摘要
 
@@ -40,6 +40,12 @@
 
 ## 4. 问题、风险与需要 SE 决策的事项
 
-- OBS-I0-01（文档，轻微）：`README.md`、`docs/environment.md`、`docs/notes/devlog-0001.md` 状态/测试数停留在早期（如 21 tests、“CI 尚未运行”、SDD-I1 标为 v0.1 评审稿、未列出 Tensor 文件）；请 Dev 在下一轮交付前同步更新。
-- OBS-I0-02（流程，一般）：交付说明缺失；SE 以本文件补登记，请 Dev 确认。
+- OBS-I0-01（文档，轻微）：已由 Dev Assoc. 于 2026-12-27 同步：`README.md` 更新进度/SDD-I1 v1.0/目录/文档索引/oracle 步骤；`docs/environment.md` 更新 79/79 本地结果、CI run 链接与独立 oracle venv 约束；`docs/architecture.md` 同步 I1 Tensor 边界；新增 `docs/notes/devlog-0002.md`，`devlog-0001.md` 保留 I0 历史快照并加说明。
+- OBS-I0-02（流程，一般）：交付说明缺失；SE 以本文件补登记，Dev Assoc. 已按当前仓库状态校对 §1/§4/§5，**待 Dev 最终确认/署名**。
 - 未完成项：AR-INF-07 待 AR-OP-01 交付时复核接入清单；`CR-001`（basic-feature 范围）未见正式记录，当前不影响已交付范围与验收。
+
+## 5. 文档校对补充（2026-12-27，Dev Assoc.）
+
+- 校对提交：`ce21832`（I1 Tensor SE 检视修复同期，含 README/architecture/environment/devlog-0001/0002 与 I1 Tensor 修复；不含 SE 维护的 RDS/RTM/TRACE/AR 评审文件）。
+- 本地复核（同提交）：`dev-debug`/`dev-release`/`ci`/`asan` 四预设均 **79/79 通过**；`yatle_probe` 退出码 0；基准冒烟退出码 0。
+- 仍由 Dev 最终确认/署名：本交付记录与 `I1-tensor-delivery.md` 的 Dev 确认；`CR-001` 流程项。

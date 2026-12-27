@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <string>
@@ -70,6 +71,20 @@ TEST(Conversion, ToDTypeSemanticsAndRuleMatrix) {
           std::numeric_limits<std::int32_t>::min()}));
   EXPECT_EQ(ytl::test::flat_values<bool>(specials.to(ytl::DType::Bool)),
             (std::vector<bool>{true, true, true, true, true}));
+
+  // F64 -> F32 overflow is explicit and deterministic (no UB).
+  auto f64_overflow =
+      ytl::from_vector(std::vector<double>{1e300, -1e300, 3.5e38}, {3});
+  auto f32_overflow = f64_overflow.to(ytl::DType::F32);
+  const auto overflow_values = ytl::test::flat_values<float>(f32_overflow);
+  ASSERT_EQ(overflow_values.size(), 3U);
+  EXPECT_TRUE(std::isinf(overflow_values[0]));
+  EXPECT_GT(overflow_values[0], 0.0F);
+  EXPECT_TRUE(std::isinf(overflow_values[1]));
+  EXPECT_LT(overflow_values[1], 0.0F);
+  EXPECT_TRUE(std::isinf(overflow_values[2]));
+  auto f64_scalar = ytl::from_vector(std::vector<double>{1e300}, {});
+  EXPECT_TRUE(std::isinf(f64_scalar.item<float>()));
 
   // Non-contiguous dense inputs preserve strides on dtype conversion.
   auto matrix = ytl::from_vector(std::vector<float>{0, 1, 2, 3, 4, 5}, {2, 3});
@@ -236,6 +251,41 @@ TEST(Conversion, CopyErrors) {
   auto empty_dst = ytl::zeros({2, 0});
   EXPECT_NO_THROW(empty_dst.copy_(empty));
   EXPECT_THROW((void)ytl::zeros({2}).copy_(ytl::zeros({0})), ytl::ShapeError);
+}
+
+TEST(Conversion, ErrorContextIncludesOpShapeDTypeDevice) {
+  try {
+    (void)ytl::zeros({2, 3}).copy_(ytl::zeros({2}));
+    FAIL() << "expected ShapeError";
+  } catch (const ytl::ShapeError &error) {
+    EXPECT_EQ(error.op(), "Tensor::copy_");
+    EXPECT_EQ(error.shape(), "(2,3)");
+    EXPECT_EQ(error.dtype(), "F32");
+    EXPECT_EQ(error.device(), "CPU");
+    EXPECT_TRUE(ytl::test::error_contains(error, "op=Tensor::copy_"));
+    EXPECT_TRUE(ytl::test::error_contains(error, "shape=(2,3)"));
+    EXPECT_TRUE(ytl::test::error_contains(error, "dtype=F32"));
+    EXPECT_TRUE(ytl::test::error_contains(error, "device=CPU"));
+  }
+  try {
+    (void)ytl::zeros({2, 2}, ytl::DType::I32).item();
+    FAIL() << "expected ShapeError";
+  } catch (const ytl::ShapeError &error) {
+    EXPECT_EQ(error.op(), "Tensor::item");
+    EXPECT_EQ(error.shape(), "(2,2)");
+    EXPECT_EQ(error.dtype(), "I32");
+    EXPECT_EQ(error.device(), "CPU");
+    EXPECT_TRUE(ytl::test::error_contains(error, "numel=4"));
+  }
+  try {
+    (void)ytl::zeros({2}).to(static_cast<ytl::DType>(99));
+    FAIL() << "expected DTypeError";
+  } catch (const ytl::DTypeError &error) {
+    EXPECT_EQ(error.op(), "Tensor::to");
+    EXPECT_EQ(error.shape(), "(2)");
+    EXPECT_EQ(error.dtype(), "Unknown(99)");
+    EXPECT_EQ(error.device(), "CPU");
+  }
 }
 
 TEST(Conversion, FillScalarRulesAndViews) {

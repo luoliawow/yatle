@@ -430,3 +430,126 @@ TEST(Views, ExtremeStrideSizeOneDimensionsDoNotOverflow) {
   EXPECT_EQ(ytl::test::flat_values<int>(base),
             (std::vector<int>{13, 1, 2, 13, 4, 5}));
 }
+
+TEST(Views, EmptyNarrowAndSliceNonZeroStart) {
+  auto empty203 = ytl::zeros({2, 0, 3}, ytl::DType::F32);
+  auto narrowed_row = empty203.narrow(0, 1, 1);
+  EXPECT_EQ(narrowed_row.shape(), (ytl::Shape{1, 0, 3}));
+  EXPECT_EQ(narrowed_row.strides(), (ytl::Shape{3, 3, 1}));
+  EXPECT_EQ(narrowed_row.storage_offset(), 3);
+  EXPECT_EQ(narrowed_row.numel(), 0);
+  EXPECT_EQ(narrowed_row.data_ptr(), nullptr);
+  EXPECT_NO_THROW(narrowed_row.fill_(2.0F));
+  EXPECT_NO_THROW((void)narrowed_row.clone());
+  EXPECT_NO_THROW((void)narrowed_row.contiguous());
+  EXPECT_NO_THROW((void)narrowed_row.repr());
+
+  auto sliced_row = empty203.slice(0, 1, 2);
+  EXPECT_EQ(sliced_row.shape(), (ytl::Shape{1, 0, 3}));
+  EXPECT_EQ(sliced_row.strides(), (ytl::Shape{3, 3, 1}));
+  EXPECT_EQ(sliced_row.storage_offset(), 3);
+  EXPECT_EQ(sliced_row.data_ptr(), nullptr);
+
+  auto empty03 = ytl::zeros({0, 3}, ytl::DType::F32);
+  auto sliced_col = empty03.slice(1, 1, 2);
+  EXPECT_EQ(sliced_col.shape(), (ytl::Shape{0, 1}));
+  EXPECT_EQ(sliced_col.strides(), (ytl::Shape{3, 1}));
+  EXPECT_EQ(sliced_col.storage_offset(), 1);
+  EXPECT_EQ(sliced_col.data_ptr(), nullptr);
+  auto narrowed_col = empty03.narrow(1, 1, 1);
+  EXPECT_EQ(narrowed_col.shape(), (ytl::Shape{0, 1}));
+  EXPECT_EQ(narrowed_col.strides(), (ytl::Shape{3, 1}));
+  EXPECT_EQ(narrowed_col.storage_offset(), 1);
+
+  auto empty30 = ytl::zeros({3, 0}, ytl::DType::F32);
+  auto narrowed_dim0 = empty30.narrow(0, 2, 1);
+  EXPECT_EQ(narrowed_dim0.shape(), (ytl::Shape{1, 0}));
+  EXPECT_EQ(narrowed_dim0.strides(), (ytl::Shape{1, 1}));
+  EXPECT_EQ(narrowed_dim0.storage_offset(), 2);
+
+  auto base = ytl::from_vector(std::vector<int>{0, 1, 2, 3, 4, 5}, {2, 3});
+  auto narrow_empty = base.narrow(1, 2, 0);
+  EXPECT_EQ(narrow_empty.shape(), (ytl::Shape{2, 0}));
+  EXPECT_EQ(narrow_empty.strides(), (ytl::Shape{3, 1}));
+  EXPECT_EQ(narrow_empty.storage_offset(), 2);
+  EXPECT_EQ(narrow_empty.data_ptr(), nullptr);
+  auto sliced_empty = narrow_empty.slice(0, 2, 3);
+  EXPECT_EQ(sliced_empty.shape(), (ytl::Shape{0, 0}));
+  EXPECT_EQ(sliced_empty.strides(), (ytl::Shape{3, 1}));
+  EXPECT_EQ(sliced_empty.storage_offset(), 8);
+  EXPECT_EQ(sliced_empty.numel(), 0);
+  EXPECT_EQ(sliced_empty.data_ptr(), nullptr);
+  sliced_empty.fill_(99);
+  EXPECT_EQ(ytl::test::flat_values<int>(base),
+            (std::vector<int>{0, 1, 2, 3, 4, 5}));
+
+  auto transposed_empty = empty03.transpose(0, 1);
+  EXPECT_EQ(transposed_empty.shape(), (ytl::Shape{3, 0}));
+  auto transposed_narrow = transposed_empty.narrow(0, 1, 2);
+  EXPECT_EQ(transposed_narrow.shape(), (ytl::Shape{2, 0}));
+  EXPECT_EQ(transposed_narrow.strides(), (ytl::Shape{1, 3}));
+  EXPECT_EQ(transposed_narrow.storage_offset(), 1);
+  EXPECT_EQ(transposed_narrow.data_ptr(), nullptr);
+}
+
+TEST(Views, EmptyTensorStrideSaturationAndSingletonSliceOverflow) {
+  const auto max = std::numeric_limits<std::int64_t>::max();
+  auto huge = ytl::zeros({0, max, max}, ytl::DType::F32);
+  EXPECT_EQ(huge.shape(), (ytl::Shape{0, max, max}));
+  EXPECT_EQ(huge.strides(), (ytl::Shape{max, max, 1}));
+  EXPECT_EQ(huge.numel(), 0);
+  EXPECT_TRUE(huge.is_contiguous());
+  EXPECT_EQ(huge.data_ptr(), nullptr);
+  auto huge_clone = huge.clone();
+  EXPECT_EQ(huge_clone.shape(), huge.shape());
+  EXPECT_EQ(huge_clone.strides(), huge.strides());
+  auto huge_unsqueezed = huge.unsqueeze(1);
+  EXPECT_EQ(huge_unsqueezed.shape(), (ytl::Shape{0, 1, max, max}));
+  EXPECT_EQ(huge_unsqueezed.strides(), (ytl::Shape{max, max, max, 1}));
+  auto huge_slice = huge.slice(1, 1, 2, 1);
+  EXPECT_EQ(huge_slice.shape(), (ytl::Shape{0, 1, max}));
+  EXPECT_EQ(huge_slice.strides(), (ytl::Shape{max, max, 1}));
+  EXPECT_EQ(huge_slice.storage_offset(), max);
+  EXPECT_EQ(huge_slice.data_ptr(), nullptr);
+
+  auto base = ytl::from_vector(std::vector<int>{0, 1, 2, 3, 4, 5}, {2, 3});
+  auto transposed = base.transpose(0, 1); // shape (3,2), strides (1,3)
+  auto extreme = transposed.slice(1, 0, 1, max);
+  ASSERT_EQ(extreme.shape(), (ytl::Shape{3, 1}));
+  EXPECT_EQ(extreme.strides(), (ytl::Shape{1, max}));
+  EXPECT_EQ(extreme.storage_offset(), 0);
+  EXPECT_EQ(ytl::test::flat_values<int>(extreme),
+            (std::vector<int>{0, 1, 2}));
+  auto extreme_offset = transposed.slice(1, 1, 2, max);
+  ASSERT_EQ(extreme_offset.shape(), (ytl::Shape{3, 1}));
+  EXPECT_EQ(extreme_offset.strides(), (ytl::Shape{1, max}));
+  EXPECT_EQ(extreme_offset.storage_offset(), 3);
+  EXPECT_EQ(ytl::test::flat_values<int>(extreme_offset),
+            (std::vector<int>{3, 4, 5}));
+}
+
+TEST(Views, ErrorContextIncludesOpShapeDTypeDevice) {
+  auto base = ytl::from_vector(std::vector<int>{1, 2, 3, 4, 5, 6}, {2, 3});
+  try {
+    (void)base.slice(0, 0, 2, 0);
+    FAIL() << "expected ShapeError";
+  } catch (const ytl::ShapeError &error) {
+    EXPECT_EQ(error.op(), "Tensor::slice");
+    EXPECT_EQ(error.shape(), "(2,3)");
+    EXPECT_EQ(error.dtype(), "I32");
+    EXPECT_EQ(error.device(), "CPU");
+    EXPECT_TRUE(ytl::test::error_contains(error, "op=Tensor::slice"));
+    EXPECT_TRUE(ytl::test::error_contains(error, "shape=(2,3)"));
+    EXPECT_TRUE(ytl::test::error_contains(error, "dtype=I32"));
+    EXPECT_TRUE(ytl::test::error_contains(error, "device=CPU"));
+  }
+  try {
+    (void)base.narrow(2, 0, 1);
+    FAIL() << "expected IndexError";
+  } catch (const ytl::IndexError &error) {
+    EXPECT_EQ(error.op(), "Tensor::narrow");
+    EXPECT_EQ(error.shape(), "(2,3)");
+    EXPECT_EQ(error.dtype(), "I32");
+    EXPECT_EQ(error.device(), "CPU");
+  }
+}
