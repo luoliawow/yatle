@@ -1,0 +1,23 @@
+# Build outputs
+build/
+build-*/
+cmake-build-*/
+
+# Local tooling / virtual environments
+.venv/
+.reqmgr/
+.cache/
+compile_commands.json
+CMakeUserPresets.json
+
+# Local agent role memory (not part of project deliverables)
+docs/requirements/SE-INIT-MEMORY.md
+docs/requirements/DEV-ASSOC-INIT-MEMORY.md
+
+# Editor / OS files
+.DS_Store
+*:Zone.Identifier
+*.swp
+*~
+.idea/
+.vscode/
