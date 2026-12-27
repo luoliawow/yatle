@@ -13,6 +13,7 @@ CMakeUserPresets.json
 # Local agent role memory (not part of project deliverables)
 docs/requirements/SE-INIT-MEMORY.md
 docs/requirements/DEV-ASSOC-INIT-MEMORY.md
+docs/requirements/CODE-AUDITOR-INIT-MEMORY.md
 
 # Editor / OS files
 .clice/
