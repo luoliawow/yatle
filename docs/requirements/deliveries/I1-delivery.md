@@ -65,3 +65,22 @@
 - 修复 BUG-004（文档说明）：`docs/notes/i1-ops-semantics.md` §2/§3/§4 明确整数/整数 true division 先转浮点并按 IEEE 返回 F32 的 ±Inf/NaN（0/0→NaN），不抛异常、无整数除法 UB；同步覆盖声明与夹具 case 数。
 - 验证：`dev-debug`/`dev-release`/`ci`/`asan` 四预设 **86/86 通过**（含新增 `FixtureCoverageAndProvenance` 用例）；probe/bench smoke 退出码 0；夹具重生成逐字节一致；无 torch 脚本退出码 2。
 - commit/CI：提交哈希与 CI run 链接由本分支 PR 检查记录承载（四预设 86/86、probe/bench smoke 退出 0、oracle 重生成逐字节一致）。
+
+## 阶段 2–4：I1 OP 全量交付记录（AR-OP-02/03[I1]/05/06 + AR-PERF-01 I1 基线，2026-12-28）
+
+- 分支/提交：`dev/i1-ops-unary-activations`（基于 `main` ffe7e4b；实现与文档统一在本阶段 PR，待 SE 验收、所有者决定合并）
+- 状态：**待 SE 验收**；Q-I1-01 命名空间按 SDD v1.1 执行（新增 ops 统一 `ytl::ops`，`ytl::add/sub/mul/div` 保留并导出 `ytl::ops` using 别名）。
+
+| AR | 状态 | 实现摘要 | 证据 |
+|---|---|---|---|
+| AR-OP-02 | 待 SE 验收 | `include/ytl/ops/unary.hpp`、`src/ops/unary.cpp`：`ytl::ops::neg/pow/exp/log/sqrt/abs`；neg/abs Bool 拒绝、整数回绕；exp/log/sqrt 整数/Bool→F32；pow 张量广播/标量 wrapped-scalar/负指数规则 | `tests/ops/test_unary_activations.cpp`、`tests/ops/test_unary_oracle.cpp`；`tests/ops/fixtures/unary_oracle_v1.txt`（135 cases，`# backend=torch`，覆盖 dtype/特殊值 NaN±Inf±1e38/0 维/非连续/pow 标量与广播） |
+| AR-OP-03（I1 段） | 待 SE 验收 | `include/ytl/ops/activations.hpp`、`src/ops/activations.cpp`：`ytl::ops::relu/sigmoid/tanh`；relu 整数/浮点/NaN、Bool 拒绝；sigmoid 分段稳定、tanh 极值稳定；整数/Bool→F32 | 同上 oracle/单测（含 ±1e38/±100/NaN/Inf、0 维、空、非连续；GELU 留 I3） |
+| AR-OP-05 | 待 SE 验收 | `include/ytl/ops/matmul.hpp`、`src/ops/matmul.cpp`：`ytl::ops::matmul` 1D/2D/ND 批量广播/混合维度、naive 三重循环、非连续先连续化、空内维返回 0、shape/dtype/device/0 维错误 | `tests/ops/test_matmul_reduce.cpp`、`tests/ops/test_matmul_reduce_oracle.cpp`；`matmul_reduce_oracle_v1.txt`（182 cases 含 matmul 多形态/非连续/奇数/空/整数）；`docs/benchmarks/I1-matmul-baseline.md` + raw JSON |
+| AR-OP-06 | 待 SE 验收 | `include/ytl/ops/reduce.hpp`、`src/ops/reduce.cpp`：`ytl::ops::sum/mean/max/min/argmax` 全维/单 dim/多 dims/keepdim/负 dim；输出 dtype 规则；空轴/空张量/0 维/NaN/并列 argmax 语义；argmax 仅全维与单 dim（对齐 PyTorch 不支持多 dim argmax） | 同上 oracle/单测（含 NaN、空轴、keepdim、多 dims、并列 argmax、0 维、非连续、transpose） |
+| AR-PERF-01（I1 段） | 待 SE 验收 | `bench/matmul_bench.cpp`（target `yatle_bench_matmul`）1024³ F32 Release 单线程基线 | `docs/benchmarks/I1-matmul-baseline.md`、`docs/benchmarks/raw/I1-matmul-baseline.json`：3 次重复中位 3391.92 ms（均值 3355.63、range 3280.33–3394.63、cv≈1.94%，≈0.63 GFLOP/s） |
+
+- 验证：四个预设 `dev-debug`/`dev-release`/`ci`/`asan` 均 **99/99 通过**；`yatle_probe`、`yatle_bench_smoke` 退出码 0；`yatle_bench_matmul` 正常产出基线 JSON；oracle 夹具独立 venv 重生成逐字节一致；无 torch 环境新生成脚本均退出码 2；CI 不安装/不导入 PyTorch。
+- 文档与语义：`docs/notes/i1-ops-semantics.md` 补充 §5–§9（一元/激活/matmul/归约/命名空间与 oracle 基线说明）；`docs/notes/clarifications.md`、`docs/design/SDD-yatle-v1.0-I1-ops-io.md` v1.1 随本阶段统一归档；README 进度/命令/目录已同步。
+- 未包含（不属于 I1 OP）：AR-OP-03 的 GELU（I3）、AR-OP-04/07（I2）、AR-OP-08/11（I3）、AR-OP-09/10（I5）、AR-OP-12（I6）；AR-IO-01/02/03 收口与 I1 整体验收待后续阶段。
+
+- BUG-005 修复（0 维重复 dims）：`resolve_reduce_dims` 在 `ndim==0` 时把 `0` 与 `-1` 视为同一维度并跟踪已见标记，重复 `Shape{0,-1}`/`Shape{0,0}` 抛 `IndexError`（sum/mean/max/min 共用）；已补 0 维重复 dims 单测。

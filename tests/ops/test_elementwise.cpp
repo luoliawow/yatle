@@ -41,6 +41,14 @@ TEST(Elementwise, AddBroadcastAndNonContiguous) {
   EXPECT_EQ(zero_dim_broadcast.shape(), (ytl::Shape{3}));
   EXPECT_EQ(ytl::test::flat_values<float>(zero_dim_broadcast),
             (std::vector<float>{5.0F, 6.0F, 7.0F}));
+  auto ops_alias_add = ytl::ops::add(scalar, 2.0F);
+  EXPECT_EQ(ops_alias_add.item<float>(), 6.0F);
+  auto ops_alias_sub = ytl::ops::sub(scalar, 1.0F);
+  EXPECT_EQ(ops_alias_sub.item<float>(), 3.0F);
+  auto ops_alias_mul = ytl::ops::mul(scalar, 3.0F);
+  EXPECT_EQ(ops_alias_mul.item<float>(), 12.0F);
+  auto ops_alias_div = ytl::ops::div(scalar, 2.0F);
+  EXPECT_EQ(ops_alias_div.item<float>(), 2.0F);
 
   auto empty = ytl::zeros({0, 3}, ytl::DType::F64);
   auto empty_results = ytl::div(empty, ytl::ones({1, 3}, ytl::DType::F64));

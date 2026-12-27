@@ -1,0 +1,152 @@
+{
+  "context": {
+    "date": "2026-12-28T00:13:06+08:00",
+    "host_name": "WIN-AU39G2B0B7B",
+    "executable": "./build/dev-release/yatle_bench_matmul",
+    "num_cpus": 16,
+    "mhz_per_cpu": 4691,
+    "cpu_scaling_enabled": false,
+    "aslr_enabled": false,
+    "caches": [
+      {
+        "type": "Data",
+        "level": 1,
+        "size": 49152,
+        "num_sharing": 2
+      },
+      {
+        "type": "Instruction",
+        "level": 1,
+        "size": 32768,
+        "num_sharing": 2
+      },
+      {
+        "type": "Unified",
+        "level": 2,
+        "size": 1048576,
+        "num_sharing": 2
+      },
+      {
+        "type": "Unified",
+        "level": 3,
+        "size": 100663296,
+        "num_sharing": 16
+      }
+    ],
+    "load_avg": [0.854004,0.52832,0.70166],
+    "library_version": "v1.10.0",
+    "library_build_type": "release",
+    "json_schema_version": 1
+  },
+  "benchmarks": [
+    {
+      "name": "BM_MatmulF32_1024/real_time",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "BM_MatmulF32_1024/real_time",
+      "run_type": "iteration",
+      "repetitions": 3,
+      "repetition_index": 0,
+      "threads": 1,
+      "iterations": 1,
+      "real_time": 3.3919164810004077e+03,
+      "cpu_time": 3.3870859140000007e+03,
+      "time_unit": "ms",
+      "flops": 6.3311807941881394e+08
+    },
+    {
+      "name": "BM_MatmulF32_1024/real_time",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "BM_MatmulF32_1024/real_time",
+      "run_type": "iteration",
+      "repetitions": 3,
+      "repetition_index": 1,
+      "threads": 1,
+      "iterations": 1,
+      "real_time": 3.2803337220002504e+03,
+      "cpu_time": 3.2752249750000001e+03,
+      "time_unit": "ms",
+      "flops": 6.5465401693658412e+08
+    },
+    {
+      "name": "BM_MatmulF32_1024/real_time",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "BM_MatmulF32_1024/real_time",
+      "run_type": "iteration",
+      "repetitions": 3,
+      "repetition_index": 2,
+      "threads": 1,
+      "iterations": 1,
+      "real_time": 3.3946322369993140e+03,
+      "cpu_time": 3.3896633170000000e+03,
+      "time_unit": "ms",
+      "flops": 6.3261157559095967e+08
+    },
+    {
+      "name": "BM_MatmulF32_1024/real_time_mean",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "BM_MatmulF32_1024/real_time",
+      "run_type": "aggregate",
+      "repetitions": 3,
+      "threads": 1,
+      "aggregate_name": "mean",
+      "aggregate_unit": "time",
+      "iterations": 3,
+      "real_time": 3.3556274799999906e+03,
+      "cpu_time": 3.3506580686666671e+03,
+      "time_unit": "ms",
+      "flops": 6.4012789064878583e+08
+    },
+    {
+      "name": "BM_MatmulF32_1024/real_time_median",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "BM_MatmulF32_1024/real_time",
+      "run_type": "aggregate",
+      "repetitions": 3,
+      "threads": 1,
+      "aggregate_name": "median",
+      "aggregate_unit": "time",
+      "iterations": 3,
+      "real_time": 3.3919164810004077e+03,
+      "cpu_time": 3.3870859140000007e+03,
+      "time_unit": "ms",
+      "flops": 6.3311807941881394e+08
+    },
+    {
+      "name": "BM_MatmulF32_1024/real_time_stddev",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "BM_MatmulF32_1024/real_time",
+      "run_type": "aggregate",
+      "repetitions": 3,
+      "threads": 1,
+      "aggregate_name": "stddev",
+      "aggregate_unit": "time",
+      "iterations": 3,
+      "real_time": 6.5220444095056635e+01,
+      "cpu_time": 6.5339685235329441e+01,
+      "time_unit": "ms",
+      "flops": 1.2582543273470908e+07
+    },
+    {
+      "name": "BM_MatmulF32_1024/real_time_cv",
+      "family_index": 0,
+      "per_family_instance_index": 0,
+      "run_name": "BM_MatmulF32_1024/real_time",
+      "run_type": "aggregate",
+      "repetitions": 3,
+      "threads": 1,
+      "aggregate_name": "cv",
+      "aggregate_unit": "percentage",
+      "iterations": 3,
+      "real_time": 1.9436139584557467e-02,
+      "cpu_time": 1.9500552994752514e-02,
+      "time_unit": "ms",
+      "flops": 1.9656295964105206e-02
+    }
+  ]
+}
